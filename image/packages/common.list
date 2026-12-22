@@ -1,0 +1,9 @@
+linux-image-686
+systemd-sysv
+initramfs-tools
+locales
+sudo
+ca-certificates
+curl
+isc-dhcp-client
+zstd

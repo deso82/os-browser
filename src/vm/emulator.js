@@ -18,7 +18,8 @@ export function startGuest({ cols, rows, onOutput, onProgress, onError }) {
     const emulator = new V86({
         wasm_path: asset(GUEST.wasm),
         bios: { url: asset(GUEST.bios) },
-        bzimage: { url: asset(GUEST.kernel) },
+        filesystem: { basefs: asset(GUEST.fsIndex), baseurl: asset(GUEST.fsFiles) },
+        bzimage_initrd_from_filesystem: true,
         cmdline: kernelCmdline(cols, rows),
         memory_size: GUEST.memoryMB * 1024 * 1024,
         autostart: true,

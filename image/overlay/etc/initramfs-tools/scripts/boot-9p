@@ -1,0 +1,11 @@
+# Mounts the 9p root file system that the page provides (root=host9p).
+# Selected with BOOT=boot-9p; everything else behaves like a local boot.
+. /scripts/local
+
+mountroot()
+{
+    modprobe 9pnet_virtio
+    modprobe 9p
+    mount -n -t 9p -o trans=virtio,version=9p2000.L,cache=loose,rw host9p "${rootmnt}" \
+        || panic "Cannot mount the 9p root file system"
+}

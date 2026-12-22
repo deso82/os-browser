@@ -1,0 +1,39 @@
+#!/bin/sh
+# mmdebstrap customize hook. $1 is the root of the new system.
+set -eu
+root=$1
+here=$(cd "$(dirname "$0")" && pwd)
+
+cp -r --no-preserve=ownership,mode "$here/overlay/." "$root/"
+chmod 440 "$root/etc/sudoers.d/os-browser"
+
+echo 'en_US.UTF-8 UTF-8' >>"$root/etc/locale.gen"
+chroot "$root" locale-gen
+echo 'LANG=en_US.UTF-8' >"$root/etc/default/locale"
+
+chroot "$root" useradd --create-home --uid 1000 --shell /bin/bash user
+chroot "$root" passwd --delete user >/dev/null
+# Nothing to show before the motd.
+: >"$root/etc/issue"
+
+# Background jobs that only cost time in an emulator.
+for unit in apt-daily.timer apt-daily-upgrade.timer dpkg-db-backup.timer man-db.timer \
+    fstrim.timer e2scrub_all.timer e2scrub_reap.service systemd-timesyncd.service \
+    systemd-pstore.service; do
+    chroot "$root" systemctl disable "$unit" >/dev/null 2>&1 || true
+done
+
+# Units without a purpose here: no network card before M5, no such devices or file systems.
+chroot "$root" systemctl mask networking.service ifupdown-pre.service modprobe@.service \
+    dev-hugepages.mount dev-mqueue.mount sys-kernel-debug.mount sys-kernel-tracing.mount \
+    sys-kernel-config.mount sys-fs-fuse-connections.mount >/dev/null 2>&1
+
+chroot "$root" update-initramfs -u
+
+chroot "$root" dpkg-query -W -f '${source:Package} ${source:Version}\n' | sort -u >"$root/usr/share/os-browser-sources.txt"
+
+chroot "$root" apt-get clean
+rm -rf "$root"/var/lib/apt/lists/* "$root"/var/cache/debconf/*-old "$root"/var/log/*.log
+: >"$root/etc/machine-id"
+# Mark /etc and /var as up to date, so the first boot skips ldconfig and friends.
+touch "$root/etc/.updated" "$root/var/.updated"

@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 export default defineConfig({
     testDir: "tests/e2e",
-    timeout: 120_000,
+    timeout: 360_000,
     use: { baseURL: process.env.BASE_URL || "http://localhost:8080/os-browser/" },
     webServer: process.env.BASE_URL ? undefined : {
         command: "node scripts/serve.mjs",

@@ -1,3 +1,4 @@
+import { PROMPT } from "./config.js";
 import { startGuest } from "./vm/emulator.js";
 import { createTerminal } from "./ui/terminal.js";
 
@@ -24,6 +25,9 @@ function main() {
         return;
     }
     const terminal = createTerminal(container);
+    // xterm.js drops characters whose UTF-8 bytes arrive in separate writes.
+    const decoder = new TextDecoder();
+    let output = "";
     let booted = false;
     let failed = false;
     showStatus("Loading…");
@@ -32,14 +36,17 @@ function main() {
         cols: terminal.cols,
         rows: terminal.rows,
         onOutput(byte) {
-            if (!booted) {
+            terminal.write(decoder.decode(Uint8Array.of(byte), { stream: true }));
+            if (booted) return;
+            if (!output && !failed) showStatus("Starting Debian… this takes a minute or two.");
+            output = (output + String.fromCharCode(byte)).slice(-PROMPT.length);
+            if (output === PROMPT) {
                 booted = true;
                 if (!failed) showStatus("");
             }
-            terminal.write(Uint8Array.of(byte));
         },
         onProgress(loaded, total) {
-            if (!booted && !failed) {
+            if (!output && !failed) {
                 showStatus(total ? `Downloading… ${Math.round(100 * loaded / total)}%` : "Downloading…");
             }
         },

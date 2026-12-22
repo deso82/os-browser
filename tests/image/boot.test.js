@@ -1,18 +1,18 @@
-// Boots the committed guest in Node and drives it over the serial port.
+// Cold-boots the built Debian image in Node and drives it over the serial port.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { test } from "node:test";
-import { GUEST, kernelCmdline } from "../../src/config.js";
+import { fileURLToPath } from "node:url";
+import { GUEST, PROMPT, kernelCmdline } from "../../src/config.js";
 import { V86 } from "../../vendor/v86/libv86.mjs";
 
-const root = new URL("../../", import.meta.url);
-const load = async path => ({ buffer: new Uint8Array(await readFile(new URL(path, root))).buffer });
+const path = name => fileURLToPath(new URL(`../../${name}`, import.meta.url));
 
-test("guest boots to a working shell", { timeout: 120_000 }, async t => {
+test("Debian boots to a working system", { timeout: 600_000 }, async t => {
     const emulator = new V86({
-        wasm_path: new URL(GUEST.wasm, root).pathname,
-        bios: await load(GUEST.bios),
-        bzimage: await load(GUEST.kernel),
+        wasm_path: path(GUEST.wasm),
+        bios: { url: path(GUEST.bios) },
+        filesystem: { basefs: path(GUEST.fsIndex), baseurl: path(GUEST.fsFiles) },
+        bzimage_initrd_from_filesystem: true,
         cmdline: kernelCmdline(100, 30),
         memory_size: GUEST.memoryMB * 1024 * 1024,
         autostart: true,
@@ -25,17 +25,32 @@ test("guest boots to a working shell", { timeout: 120_000 }, async t => {
         output += String.fromCharCode(byte);
         changed();
     });
-    /** Resolves when the output matches. */
-    const waitFor = pattern => new Promise(resolve => {
-        changed = () => pattern.test(output) && resolve(undefined);
+    /** Resolves when the text has been printed. */
+    const waitFor = text => new Promise(resolve => {
+        changed = () => output.includes(text) && resolve(undefined);
         changed();
     });
+    let count = 0;
+    /** Runs a command and returns what it printed. */
+    const run = async command => {
+        const id = ++count;
+        output = "";
+        // The quotes keep the markers out of the echoed command line.
+        emulator.serial0_send(`echo "BEG""IN${id}"; ${command}; echo "EN""D${id}=$?"\n`);
+        await waitFor(`END${id}=`);
+        return output.split(`BEGIN${id}\r\n`)[1].split(`END${id}=`)[0].replaceAll("\r", "").trim();
+    };
 
-    await waitFor(/root@os-browser:~# /);
-    emulator.serial0_send("echo \"$(uname -m) $(stty size) $((6*7))\"\n");
-    await waitFor(/i686 30 100 42/);
-    emulator.serial0_send("exit\n");
-    output = "";
-    await waitFor(/root@os-browser:~# /);
-    assert.ok(output.includes("M0 test guest"), "shell is respawned after exit");
+    const start = Date.now();
+    await waitFor(PROMPT);
+    t.diagnostic(`cold boot: ${Math.round((Date.now() - start) / 1000)} s`);
+
+    assert.match(await run("cat /etc/os-release"), /VERSION_ID="12"/);
+    assert.equal(await run("stty size"), "30 100");
+    assert.equal(await run("sudo id -u"), "0");
+    assert.match(await run("apt --version"), /^apt \d.*\(i386\)/);
+    assert.match(await run("dpkg --audit; echo audited"), /^audited$/);
+    assert.match(await run("python3 -c 'print(6*7)'"), /^42$/);
+    assert.equal(await run("systemctl --failed --no-pager --no-legend --plain"), "");
+    t.diagnostic(await run("free -m"));
 });
