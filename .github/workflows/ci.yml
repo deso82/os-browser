@@ -22,12 +22,20 @@ jobs:
         id: cache
         with:
           path: debian.tar
-          key: debian-${{ hashFiles('image/**') }}
+          # The snapshot also depends on the emulator and its settings.
+          key: debian-${{ hashFiles('image/**', 'vendor/v86/**', 'vendor/bios/**', 'src/config.js', 'src/vm/control.js') }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          node-version: 22
+          package-manager-cache: false
       - if: steps.cache.outputs.cache-hit != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y mmdebstrap debian-archive-keyring zstd
           sudo image/build.sh
+          sudo chown -R "$USER" debian
+          node image/make-state.mjs
           # One file is much faster to cache and upload than 25,000.
           tar -cf debian.tar --owner=0 --group=0 debian
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

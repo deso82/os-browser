@@ -1,19 +1,60 @@
 import { expect, test } from "@playwright/test";
 
-test("boots Debian and runs a command", async ({ page }) => {
+const PROMPT = "user@os-browser:~$";
+
+/** @param {import("@playwright/test").Page} page */
+async function type(page, text) {
+    await page.locator(".xterm-screen").click();
+    await page.keyboard.type(text);
+}
+
+test("starts from the snapshot and runs commands", async ({ page, isMobile }) => {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
-    page.on("console", message => message.type() === "error" && errors.push(message.text()));
+    page.on("console", message => ["error", "warning"].includes(message.type()) && errors.push(message.text()));
 
+    const start = Date.now();
     await page.goto("./");
     const screen = page.locator(".xterm-rows");
-    await expect(screen).toContainText("user@os-browser:~$", { timeout: 300_000 });
+    await expect(screen).toContainText(PROMPT, { timeout: 60_000 });
+    console.log(`prompt after ${((Date.now() - start) / 1000).toFixed(1)} s`);
     await expect(page.locator("#status")).toBeHidden();
+    expect((await screen.innerText()).trimStart()).toMatch(/^Debian 12/);
 
-    await page.locator(".xterm-screen").click();
-    await page.keyboard.type("echo answer=$((6*7))\n");
+    await type(page, "echo answer=$((6*7))\n");
     await expect(screen).toContainText("answer=42");
-    await page.keyboard.type("printf '\\342\\202\\254uro\\n'\n");
+    await type(page, "printf '\\342\\202\\254uro\\n'\n");
     await expect(screen).toContainText("€uro");
+
+    const keys = page.locator("#keys");
+    if (isMobile) {
+        await type(page, "cat\n");
+        await keys.getByRole("button", { name: "Ctrl" }).click();
+        await page.keyboard.type("c");
+        await expect(screen).toContainText("^C");
+        await keys.getByRole("button", { name: "Up" }).click();
+        await keys.getByRole("button", { name: "Up" }).click();
+        await page.keyboard.type("\n");
+        await expect(screen).toContainText(/€uro.*€uro/s);
+    } else {
+        await expect(keys).toBeHidden();
+    }
+
+    await page.setViewportSize({ width: 360, height: 500 });
+    await type(page, "clear; echo \"size=$(stty size | tr ' ' x).\"\n");
+    await expect(screen).toContainText(/size=\d+x\d+\./);
+    const [, rows, cols] = (await screen.innerText()).match(/size=(\d+)x(\d+)\./);
+    expect(Number(rows)).toBe(await screen.locator("> div").count());
+    expect(Number(cols)).toBeLessThan(50);
     expect(errors).toEqual([]);
+});
+
+test("boots Debian when there is no snapshot", async ({ page }) => {
+    await page.route("**/debian/manifest.json", route => route.fulfill({ status: 404 }));
+    await page.goto("./");
+    const screen = page.locator(".xterm-rows");
+    await expect(screen).toContainText(PROMPT, { timeout: 300_000 });
+    await expect(page.locator("#status")).toBeHidden({ timeout: 60_000 });
+    await type(page, "echo answer=$((6*7))\n");
+    await expect(screen).toContainText("answer=42");
 });

@@ -1,0 +1,9 @@
+[Unit]
+Description=OS Browser agent
+
+[Service]
+ExecStart=/usr/local/sbin/osb-agent
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

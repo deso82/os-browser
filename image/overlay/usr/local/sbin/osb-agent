@@ -1,0 +1,93 @@
+#!/usr/bin/python3
+"""Carries out requests from the page.
+
+Protocol on ttyS1, one JSON object per line:
+    request  {"id": 1, "command": "resize", "args": {"cols": 80, "rows": 24}}
+    reply    {"id": 1} or {"id": 1, "error": "..."}
+"""
+import fcntl
+import json
+import os
+import struct
+import subprocess
+import termios
+import time
+import tty
+import uuid
+
+PORT = "/dev/ttyS1"
+CONSOLE = "/dev/ttyS0"
+ZONES = "/usr/share/zoneinfo/"
+RNDADDENTROPY = 0x40085203
+RNDRESEEDCRNG = 0x5207
+
+
+def resize(cols, rows):
+    """Sets the console size; the kernel tells the foreground program."""
+    fd = os.open(CONSOLE, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+    try:
+        termios.tcsetwinsize(fd, (rows, cols))
+    finally:
+        os.close(fd)
+
+
+def setup(cols, rows, epoch, timezone, seed):
+    """Makes a restored snapshot current, and different from every other copy."""
+    data = bytes.fromhex(seed)
+    fd = os.open("/dev/urandom", os.O_WRONLY)
+    try:
+        fcntl.ioctl(fd, RNDADDENTROPY, struct.pack("ii", len(data) * 8, len(data)) + data)
+        fcntl.ioctl(fd, RNDRESEEDCRNG)
+    finally:
+        os.close(fd)
+    # Until the boot is over this is a read-only mount with a fresh ID.
+    if not os.path.ismount("/etc/machine-id"):
+        with open("/etc/machine-id", "w") as file:
+            file.write(uuid.uuid4().hex + "\n")
+
+    time.clock_settime(time.CLOCK_REALTIME, epoch)
+    zone = os.path.normpath(ZONES + timezone)
+    if zone.startswith(ZONES) and os.path.isfile(zone):
+        os.symlink(zone, "/etc/localtime.new")
+        os.replace("/etc/localtime.new", "/etc/localtime")
+    resize(cols, rows)
+
+
+def shrink():
+    """Prepares for a snapshot: waits for the boot to end and zeroes free memory."""
+    subprocess.run(["systemctl", "is-system-running", "--wait"], stdout=subprocess.DEVNULL)
+
+    def drop_caches():
+        os.sync()
+        with open("/proc/sys/vm/drop_caches", "w") as file:
+            file.write("3")
+
+    drop_caches()
+    with open("/proc/meminfo") as file:
+        info = dict(line.split(":") for line in file)
+    free = int(info["MemFree"].split()[0]) * 1024
+    # Multiplying writes to every page; bytearray(n) would not.
+    zeros = bytearray(b"\0") * int(free * 0.85)
+    del zeros
+    drop_caches()
+
+
+COMMANDS = {"ping": lambda: None, "resize": resize, "setup": setup, "shrink": shrink}
+
+
+def main():
+    fd = os.open(PORT, os.O_RDWR | os.O_NOCTTY)
+    tty.setraw(fd)
+    with os.fdopen(fd, "r+b", buffering=0) as port:
+        for line in port:
+            reply = {}
+            try:
+                request = json.loads(line)
+                reply["id"] = request["id"]
+                COMMANDS[request["command"]](**request.get("args", {}))
+            except Exception as error:  # Whatever went wrong, the page must hear about it.
+                reply["error"] = f"{type(error).__name__}: {error}"
+            port.write(json.dumps(reply).encode() + b"\n")
+
+
+main()
