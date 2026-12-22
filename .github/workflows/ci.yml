@@ -69,9 +69,16 @@ jobs:
       - if: matrix.suite == 'node'
         run: npm test
       - if: matrix.suite != 'node'
+        name: Install the browser
+        timeout-minutes: 6
+        env:
+          BROWSER: ${{ fromJSON('{"android":"chromium","iphone":"webkit"}')[matrix.suite] || matrix.suite }}
+        # A stalled download is stopped and tried once more.
         run: |
-          npx playwright install --with-deps chromium firefox webkit
-          npm run test:e2e -- --project=${{ matrix.suite }}
+          timeout 150 npx playwright install --with-deps "$BROWSER" ||
+            timeout 150 npx playwright install --with-deps "$BROWSER"
+      - if: matrix.suite != 'node'
+        run: npm run test:e2e -- --project=${{ matrix.suite }}
 
   site:
     needs: test
