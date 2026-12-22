@@ -1,0 +1,11 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { background: #000; color: #ddd; font: 14px system-ui, sans-serif; overflow: hidden; }
+body {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#status { padding: 6px 8px; background: #222; }
+#terminal { flex: 1; min-height: 0; padding: 4px; }
