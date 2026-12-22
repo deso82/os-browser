@@ -19,7 +19,7 @@ test("starts from the snapshot and runs commands", async ({ page, isMobile }) =>
     await expect(screen).toContainText(PROMPT, { timeout: 60_000 });
     console.log(`prompt after ${((Date.now() - start) / 1000).toFixed(1)} s`);
     await expect(page.locator("#status")).toBeHidden();
-    expect((await screen.innerText()).trimStart()).toMatch(/^Debian 12/);
+    await expect(screen).toHaveText(/^\s*Debian 12/);
 
     await type(page, "echo answer=$((6*7))\n");
     await expect(screen).toContainText("answer=42");
@@ -50,8 +50,14 @@ test("starts from the snapshot and runs commands", async ({ page, isMobile }) =>
 });
 
 test("boots Debian when there is no snapshot", async ({ page }) => {
-    await page.route("**/debian/manifest.json", route => route.fulfill({ status: 404 }));
+    // Ask the server for a missing file. page.route() would do, but in WebKit it breaks v86's blob worker.
+    await page.addInitScript(() => {
+        const original = window.fetch;
+        window.fetch = (url, options) => original(String(url).replace("manifest.json", "missing.json"), options);
+    });
+    const missing = page.waitForResponse("**/debian/missing.json");
     await page.goto("./");
+    expect((await missing).status()).toBe(404);
     const screen = page.locator(".xterm-rows");
     await expect(screen).toContainText(PROMPT, { timeout: 300_000 });
     await expect(page.locator("#status")).toBeHidden({ timeout: 60_000 });
