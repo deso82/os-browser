@@ -1,0 +1,6 @@
+virtio
+virtio_ring
+virtio_pci
+9pnet
+9pnet_virtio
+9p

@@ -2,7 +2,7 @@
 
 A real Debian system running entirely inside a browser tab, on desktop, tablet or phone. It is served as static files from GitHub Pages, with no backend.
 
-Status: **M0 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
+Status: **M0 and M1 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
 
 ---
 
@@ -44,7 +44,7 @@ Status: **M0 implemented** (see section 13). Items marked *(est.)* are estimates
 | Constraint | Effect on design |
 |------------|------------------|
 | Pages site max **1 GB** | CI fails above 900 MB |
-| Pages soft bandwidth **100 GB/month** | At 150 MB per first visit *(est.)*, about 660 new visitors/month. Lazy loading and caching matter |
+| Pages soft bandwidth **100 GB/month** | At 31 MB per first Console start (measured, M1), about 3,200 new visitors/month. Lazy loading and caching matter |
 | Pages deployment timeout **10 min** | Watch the number of files as well as the size |
 | Pages on a **private repo needs a paid plan** | The repo will be public, so the free plan is enough. Make it public before M0 |
 | Git blocks files over 100 MB | Never commit images; ship them as Actions artifacts |
@@ -160,11 +160,11 @@ os-browser/
 
 | | **Console** (default, mobile) | **Desktop** |
 |---|---|---|
-| RAM | 256 MB *(M1)* | 512 MB *(M4)* |
+| RAM | 256 MB (about 30 MB used after boot) | 512 MB *(M4)* |
 | Interface | xterm.js | Xfce on canvas, 1024×768 |
 | Contents | Debian standard + tools | Console + Xfce |
-| Rootfs, compressed | 250 MB *(est.)* | 450 MB *(est.)* |
-| First download | 60 MB *(est.)* | 150 MB *(est.)* |
+| Rootfs, compressed | 293 MB, 24,727 files | 450 MB *(est.)* |
+| First download | 31 MB, 404 requests | 150 MB *(est.)* |
 
 Both profiles share one pool of content-addressed files, so common files are stored once.
 
@@ -181,7 +181,7 @@ If the size budget fails, drop `build-essential` first; users can install it wit
 
 - User `user` (uid 1000), autologin, passwordless `sudo`. The VM is a single-user sandbox.
 - Locale `en_US.UTF-8`, timezone UTC; the app passes the browser timezone at start.
-- Kernel command line: `rw root=host9p init=/bin/systemd console=ttyS0 init_on_free=on`
+- Kernel command line: `rw root=host9p init=/bin/systemd console=ttyS0`, plus the options in `src/config.js`
 - initramfs gets the `9p 9pnet 9pnet_virtio virtio_pci` modules and a script that mounts the 9p root.
 - `ttyS0` is the user terminal; `ttyS1` is reserved for `osb-agent`.
 - Disabled: `apt-daily*` timers, `systemd-timesyncd`, man-db rebuilds.
@@ -326,7 +326,13 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - No `deploy.yml`: merging to `main` publishes the site.
 - Unit tests use `node:test`.
 
-M1's Debian image is too large for git, so M1 switches the Pages source to **GitHub Actions** and adds `deploy.yml`.
+**M1 as built**
+
+- `image/build.sh` builds Debian 12.15 with security updates up to the date in `image/versions.env`. It takes about 5 minutes.
+- Measured on a cloud VM: cold boot 60 to 100 s, no failed systemd units. The sizes are in section 6. **Go**: size and memory are well inside the limits; M2's snapshot removes the slow boot.
+- The image is too large for git, so the Pages source must be **GitHub Actions**. One workflow, `ci.yml`, builds the image (cached), tests it and deploys from `main`. It replaces the separate `image.yml` and `deploy.yml` of section 11, and images are not published as Releases.
+- `osb-agent`, `manifest.json` and the profile switch are left to the milestones that need them (M2, M4).
+- `networking.service` is masked until M5.
 
 Order matters: M1 is the main go/no-go gate. If Debian standard is too large or slow, trim packages before building more UI.
 
@@ -354,9 +360,8 @@ Order matters: M1 is the main go/no-go gate. If Debian standard is too large or 
 
 - Is a user-supplied relay enough for networking in v1? (recommended; needed by M5)
 
-**Owner setup before M0**
+**Owner setup before M1 goes live**
 
-- Make the repository public.
 - Settings → Pages → Source: **GitHub Actions**.
 
 ## References

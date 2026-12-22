@@ -1,0 +1,3 @@
+# Only the modules listed in /etc/initramfs-tools/modules: a small initrd loads faster.
+MODULES=list
+BOOT=boot-9p
