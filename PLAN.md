@@ -2,7 +2,7 @@
 
 A real Debian system running entirely inside a browser tab, on desktop, tablet or phone. It is served as static files from GitHub Pages, with no backend.
 
-Status: **M0 and M1 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
+Status: **M0 to M2 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
 
 ---
 
@@ -44,7 +44,7 @@ Status: **M0 and M1 implemented** (see section 13). Items marked *(est.)* are es
 | Constraint | Effect on design |
 |------------|------------------|
 | Pages site max **1 GB** | CI fails above 900 MB |
-| Pages soft bandwidth **100 GB/month** | At 31 MB per first Console start (measured, M1), about 3,200 new visitors/month. Lazy loading and caching matter |
+| Pages soft bandwidth **100 GB/month** | At 33 MB per first Console start (measured, M2), about 3,000 new visitors/month. Lazy loading and caching matter |
 | Pages deployment timeout **10 min** | Watch the number of files as well as the size |
 | Pages on a **private repo needs a paid plan** | The repo will be public, so the free plan is enough. Make it public before M0 |
 | Git blocks files over 100 MB | Never commit images; ship them as Actions artifacts |
@@ -164,7 +164,7 @@ os-browser/
 | Interface | xterm.js | Xfce on canvas, 1024×768 |
 | Contents | Debian standard + tools | Console + Xfce |
 | Rootfs, compressed | 293 MB, 24,727 files | 450 MB *(est.)* |
-| First download | 31 MB, 404 requests | 150 MB *(est.)* |
+| First download | 33 MB with the snapshot, 31 MB without | 150 MB *(est.)* |
 
 Both profiles share one pool of content-addressed files, so common files are stored once.
 
@@ -333,6 +333,13 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - The image is too large for git, so the Pages source must be **GitHub Actions**. One workflow, `ci.yml`, builds the image (cached), tests it and deploys from `main`. It replaces the separate `image.yml` and `deploy.yml` of section 11, and images are not published as Releases.
 - `osb-agent`, `manifest.json` and the profile switch are left to the milestones that need them (M2, M4).
 - `networking.service` is masked until M5.
+
+**M2 as built**
+
+- `image/make-state.mjs` boots the image in Node, lets the guest zero its free memory, and saves the machine: 28 MB compressed. `debian/manifest.json` names the current snapshot by content hash.
+- Measured in Chromium with throttled networking: prompt after **7.6 s at 50 Mbit/s** (G4: under 15 s), 15 s at 20 Mbit/s, 1.5 s without a limit. A cold boot takes 60 to 100 s and remains as the fallback.
+- `osb-agent` (Python, JSON lines on ttyS1) knows `ping`, `setup` (size, clock, timezone, randomness, machine-id), `resize` and `shrink`. The other commands in section 6 follow with M3 and M5.
+- The touch key bar (Esc, Tab, Ctrl, arrows) was moved here from M4, because phones cannot use a shell well without it.
 
 Order matters: M1 is the main go/no-go gate. If Debian standard is too large or slow, trim packages before building more UI.
 

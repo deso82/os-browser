@@ -6,6 +6,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 
 cp -r --no-preserve=ownership,mode "$here/overlay/." "$root/"
 chmod 440 "$root/etc/sudoers.d/os-browser"
+chmod 755 "$root/usr/local/sbin/osb-agent"
+chroot "$root" systemctl enable osb-agent.service >/dev/null 2>&1
 
 echo 'en_US.UTF-8 UTF-8' >>"$root/etc/locale.gen"
 chroot "$root" locale-gen
