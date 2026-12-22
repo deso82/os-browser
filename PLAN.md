@@ -46,7 +46,7 @@ Status: **plan only**, nothing is implemented. Items marked *(est.)* are estimat
 | Pages site max **1 GB** | CI fails above 900 MB |
 | Pages soft bandwidth **100 GB/month** | At 150 MB per first visit *(est.)*, about 660 new visitors/month. Lazy loading and caching matter |
 | Pages deployment timeout **10 min** | Watch the number of files as well as the size |
-| Pages on a **private repo needs a paid plan** | This repo is currently private: make it public or upgrade. The published site is normally public either way |
+| Pages on a **private repo needs a paid plan** | The repo will be public, so the free plan is enough. Make it public before M0 |
 | Git blocks files over 100 MB | Never commit images; ship them as Actions artifacts |
 | Browsers have no raw sockets | Internet access needs a relay (section 8) |
 | Mobile tabs have tight memory limits | Smaller console profile is the mobile default |
@@ -283,7 +283,7 @@ v86's own [Debian recipe](https://github.com/copy/v86/tree/master/tools/docker/d
 
 **Licensing**
 
-- Project code: MIT *(proposed)*. v86: BSD-2-Clause. xterm.js: MIT. SeaBIOS: LGPL.
+- Project code: MIT. v86: BSD-2-Clause. xterm.js: MIT. SeaBIOS: LGPL.
 - Redistributing Debian binaries carries GPL source obligations. Publish exact source versions with each release, link to the matching `snapshot.debian.org` date, and confirm that this is sufficient before launch.
 - Say "based on Debian" and "not affiliated with Debian"; follow the Debian trademark policy.
 
@@ -334,12 +334,22 @@ Order matters: M1 is the main go/no-go gate. If Debian standard is too large or 
 | Browser evicts user data | Medium | Persistent storage request, backup export |
 | i386 Debian ends June 2028 | Certain | Review 64-bit emulators in 2027, or move to another i386 distribution |
 
-## 15. Decisions needed from the owner
+## 15. Decisions
 
-1. **Repo visibility:** make it public (recommended, free) or use a paid plan for Pages?
-2. **Desktop:** is Console-first acceptable, with Xfce at M4? (recommended)
-3. **Networking:** is a user-supplied relay enough for v1? (recommended)
-4. **Licence:** MIT for project code?
+**Agreed**
+
+- The repository will be public.
+- Project code is MIT licensed.
+- Console first; the Xfce desktop follows at M4.
+
+**Open**
+
+- Is a user-supplied relay enough for networking in v1? (recommended; needed by M5)
+
+**Owner setup before M0**
+
+- Make the repository public.
+- Settings → Pages → Source: **GitHub Actions**.
 
 ## References
 
