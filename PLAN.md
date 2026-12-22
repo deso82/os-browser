@@ -2,7 +2,7 @@
 
 A real Debian system running entirely inside a browser tab, on desktop, tablet or phone. It is served as static files from GitHub Pages, with no backend.
 
-Status: **plan only**, nothing is implemented. Items marked *(est.)* are estimates to be measured in the milestone named beside them.
+Status: **M0 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
 
 ---
 
@@ -276,7 +276,7 @@ v86's own [Debian recipe](https://github.com/copy/v86/tree/master/tools/docker/d
 **Security**
 
 - The guest is confined to the browser sandbox and sees only files the user imports.
-- CSP through a `<meta>` tag: `script-src 'self' 'wasm-unsafe-eval'`; `connect-src` must allow user-supplied relays.
+- CSP through a `<meta>` tag: `script-src 'self' 'wasm-unsafe-eval'; worker-src blob:` (v86 uses a blob worker); `connect-src` must allow user-supplied relays.
 - The stock snapshot is public: include no secrets or SSH host keys, and always run `reseed` after restoring it.
 - All `*.github.io/<repo>` sites of one account share an origin, and so share storage. Use a custom domain if other projects are hosted there.
 - Pin Actions by commit SHA with minimal permissions. Rebuild the image monthly for Debian security updates.
@@ -319,6 +319,14 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 | **M4** | Desktop profile and touch input | Xfce usable on desktop and tablet |
 | **M5** | Networking | `apt update` works through a Wisp relay |
 | **M6** | Hardening, docs, licence review, v1.0 | Device matrix passes; no open high-severity bugs |
+
+**M0 as built** differs from sections 2, 5 and 11, because Pages serves the `main` branch root directly:
+
+- Plain ES modules type-checked with `tsc` (no Vite, no build step); third-party files are committed in `vendor/`.
+- No `deploy.yml`: merging to `main` publishes the site.
+- Unit tests use `node:test`.
+
+M1's Debian image is too large for git, so M1 switches the Pages source to **GitHub Actions** and adds `deploy.yml`.
 
 Order matters: M1 is the main go/no-go gate. If Debian standard is too large or slow, trim packages before building more UI.
 
