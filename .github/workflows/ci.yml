@@ -41,10 +41,6 @@ jobs:
     needs: image
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [node, chromium, firefox, webkit, android, iphone]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -58,23 +54,41 @@ jobs:
           name: debian
       - run: tar -xf debian.tar && rm debian.tar
       - run: npm ci
-      - if: matrix.suite == 'node'
-        name: vendor/ matches package.json
+      - name: vendor/ matches package.json
         run: |
           npm run vendor
           git add -A vendor
           git diff --cached --exit-code
-      - if: matrix.suite == 'node'
-        run: npm run typecheck
-      - if: matrix.suite == 'node'
-        run: npm test
-      - if: matrix.suite != 'node'
-        run: |
-          npx playwright install --with-deps chromium firefox webkit
-          npm run test:e2e -- --project=${{ matrix.suite }}
+      - run: npm run typecheck
+      - run: npm test
+
+  browser:
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # Brings the browsers, so nothing is downloaded from package mirrors.
+    # The version must match @playwright/test in package.json.
+    container: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [chromium, firefox, webkit, android, iphone]
+    env:
+      # Firefox refuses to run as root with another user's home directory.
+      HOME: /root
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: debian
+      - run: tar -xf debian.tar && rm debian.tar
+      - run: npm ci
+      - run: npm run test:e2e -- --project=${{ matrix.project }}
 
   site:
-    needs: test
+    needs: [test, browser]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
