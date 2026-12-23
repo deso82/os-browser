@@ -13,6 +13,9 @@ echo 'en_US.UTF-8 UTF-8' >>"$root/etc/locale.gen"
 chroot "$root" locale-gen
 echo 'LANG=en_US.UTF-8' >"$root/etc/default/locale"
 
+# Where the page and osb-agent leave files for each other.
+mkdir -m 700 "$root/var/lib/os-browser"
+
 chroot "$root" useradd --create-home --uid 1000 --shell /bin/bash user
 chroot "$root" passwd --delete user >/dev/null
 # Nothing to show before the motd.

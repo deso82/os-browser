@@ -111,7 +111,7 @@ jobs:
         run: |
           mkdir _site
           tar -xf debian.tar -C _site
-          cp -r index.html src vendor LICENSE THIRD_PARTY.md _site/
+          cp -r index.html sw.js manifest.webmanifest icons src vendor LICENSE THIRD_PARTY.md _site/
           size=$(du -sm _site | cut -f1)
           echo "Site: $size MB"
           # Pages allows 1 GB.

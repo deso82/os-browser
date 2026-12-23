@@ -8,7 +8,7 @@
 
 /** @param {SerialPort} emulator */
 export function createControl(emulator) {
-    /** @type {Map<number, (error?: string) => void>} */
+    /** @type {Map<number, (error?: string, result?: any) => void>} */
     const pending = new Map();
     const encoder = new TextEncoder();
     let lastId = 0;
@@ -27,7 +27,7 @@ export function createControl(emulator) {
         } catch {
             return; // Not from the agent, for example a kernel message.
         }
-        pending.get(reply.id)?.(reply.error);
+        pending.get(reply.id)?.(reply.error, reply.result);
     });
 
     /**
@@ -35,17 +35,17 @@ export function createControl(emulator) {
      * @param {string} command
      * @param {object} [args]
      * @param {number} [timeoutMs]
-     * @returns {Promise<void>}
+     * @returns {Promise<any>} what the command returned
      */
     return function request(command, args = {}, timeoutMs = 20_000) {
         const id = ++lastId;
         return new Promise((resolve, reject) => {
-            /** @param {string} [error] */
-            const finish = error => {
+            /** @param {string} [error] @param {any} [result] */
+            const finish = (error, result) => {
                 clearTimeout(timer);
                 pending.delete(id);
                 if (error) reject(new Error(`${command}: ${error}`));
-                else resolve();
+                else resolve(result);
             };
             const timer = setTimeout(() => finish("no answer from the guest"), timeoutMs);
             pending.set(id, finish);

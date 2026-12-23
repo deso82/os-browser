@@ -3,11 +3,17 @@
 
 Protocol on ttyS1, one JSON object per line:
     request  {"id": 1, "command": "resize", "args": {"cols": 80, "rows": 24}}
-    reply    {"id": 1} or {"id": 1, "error": "..."}
+    reply    {"id": 1, "result": ...} or {"id": 1, "error": "..."}
+
+Files are too big for the serial port. Both sides see the root file system, so
+they leave files for each other in EXCHANGE, under names never used before: the
+kernel does not notice when the page changes a file or directory it has cached.
 """
 import fcntl
 import json
 import os
+import shutil
+import stat
 import struct
 import subprocess
 import termios
@@ -18,6 +24,11 @@ import uuid
 PORT = "/dev/ttyS1"
 CONSOLE = "/dev/ttyS0"
 ZONES = "/usr/share/zoneinfo/"
+HOME = "/home/user"
+USER_ID = 1000
+EXCHANGE = "/var/lib/os-browser"
+MAX_ENTRIES = 1000
+BASIC_TOOLS = "cat chmod cp date df du find grep head ls mkdir mv ps rm rmdir sed sort tail touch wc"
 RNDADDENTROPY = 0x40085203
 RNDRESEEDCRNG = 0x5207
 
@@ -72,7 +83,163 @@ def shrink():
     drop_caches()
 
 
-COMMANDS = {"ping": lambda: None, "resize": resize, "setup": setup, "shrink": shrink}
+def home_token():
+    """Identifies the state of the home folder: changes whenever a file in it does."""
+    entries = []
+    newest = 0
+    for folder, folders, files in os.walk(HOME):
+        if folder == HOME and ".cache" in folders:
+            folders.remove(".cache")
+        for name in folders + files:
+            path = os.path.join(folder, name)
+            try:
+                info = os.lstat(path)
+            except FileNotFoundError:
+                continue
+            newest = max(newest, info.st_mtime)
+            is_folder = stat.S_ISDIR(info.st_mode)
+            # A folder's time also changes with temporary files that are already gone.
+            entries.append((path, info.st_mode, 0 if is_folder else info.st_size, 0 if is_folder else info.st_mtime))
+    # Times are in whole seconds, so a file that has just changed may change again
+    # without a trace. An unsettled token never matches the next one.
+    settled = abs(time.time() - newest) > 2
+    return f"{hash(tuple(sorted(entries)))}" if settled else uuid.uuid4().hex
+
+
+def export_home(unless=None):
+    """Archives the home folder. Returns its token, and the path unless the token is the given one."""
+    token = home_token()
+    if token == unless:
+        return {"token": token}
+    path = f"{EXCHANGE}/export-{uuid.uuid4().hex}"
+    result = subprocess.run(
+        ["tar", "--create", "--file", path, "--use-compress-program", "zstd -3", "--numeric-owner",
+         "--exclude", "./.cache", "--directory", HOME, "."],
+        stderr=subprocess.PIPE, text=True)
+    # 1 means that a file changed while it was read. The next export has it.
+    if result.returncode > 1:
+        discard(path)
+        raise RuntimeError(result.stderr.strip()[-300:])
+    sync_file(path)
+    return {"token": token, "path": path}
+
+
+def import_home(path):
+    """Replaces the contents of the home folder, or leaves it alone if the archive is bad."""
+    new = HOME + ".new"
+    shutil.rmtree(new, ignore_errors=True)
+    os.mkdir(new, 0o700)
+    try:
+        result = subprocess.run(
+            ["tar", "--extract", "--file", path, "--use-compress-program", "zstd",
+             "--numeric-owner", "--same-permissions", "--directory", new],
+            stderr=subprocess.PIPE, text=True)
+        if result.returncode:
+            raise RuntimeError(result.stderr.strip()[-300:])
+        # The folder itself stays: it is the working directory of the shell.
+        for entry in list(os.scandir(HOME)):
+            if entry.is_dir(follow_symlinks=False):
+                shutil.rmtree(entry.path)
+            else:
+                os.unlink(entry.path)
+        for name in os.listdir(new):
+            os.rename(os.path.join(new, name), os.path.join(HOME, name))
+    finally:
+        shutil.rmtree(new, ignore_errors=True)
+        discard(path)
+    # Tells the shell to start again; see /etc/profile.d/os-browser.sh.
+    with open("/run/os-browser-home", "w") as file:
+        file.write(uuid.uuid4().hex + "\n")
+
+
+def sync_file(path):
+    """Makes the page see what was written."""
+    fd = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def discard(path):
+    """Deletes a file from EXCHANGE."""
+    if os.path.dirname(path) == EXCHANGE and os.path.lexists(path):
+        os.unlink(path)
+
+
+def in_home(path):
+    """Resolves a path relative to the home folder. The page may not leave it."""
+    real = os.path.realpath(os.path.join(HOME, path))
+    if real != HOME and not real.startswith(HOME + "/"):
+        raise ValueError("outside the home folder")
+    return real
+
+
+def list_folder(path):
+    """Lists folders first, then files, by name."""
+    entries = []
+    for entry in os.scandir(in_home(path)):
+        try:
+            entries.append({"name": entry.name, "folder": entry.is_dir(), "size": entry.stat().st_size})
+        except OSError:  # A broken link.
+            continue
+    entries.sort(key=lambda entry: (not entry["folder"], entry["name"].lower()))
+    return entries[:MAX_ENTRIES]
+
+
+def prepare_download(path):
+    """Returns the real path of a file, for the page to read."""
+    real = in_home(path)
+    if not os.path.isfile(real):
+        raise ValueError("not a file")
+    sync_file(real)
+    return real
+
+
+def receive(path, folder, name):
+    """Moves an uploaded file into a folder without replacing anything. Returns its name."""
+    name = os.path.basename(name.replace("\\", "/")).strip()
+    if name in ("", ".", "..") or "\0" in name:
+        name = "upload"
+    target = in_home(folder)
+    stem, extension = os.path.splitext(name)
+    count = 1
+    while os.path.lexists(os.path.join(target, name)):
+        count += 1
+        name = f"{stem} ({count}){extension}"
+    os.chown(path, USER_ID, USER_ID)
+    os.chmod(path, 0o644)
+    os.rename(path, os.path.join(target, name))
+    return name
+
+
+def warm_up():
+    """Reads the start files of a shell and the basic tools, so the page keeps them for offline use.
+
+    The shell in the snapshot has its files in memory, but needs them again when a
+    stored home folder is loaded. Not waited for: without a network, this would hang.
+    """
+    subprocess.Popen(
+        ["runuser", "-u", "user", "--", "env", f"HOME={HOME}", "HISTFILE=/dev/null",
+         "bash", "--login", "-i", "-c", f"for tool in {BASIC_TOOLS}; do $tool --version; done"],
+        cwd=HOME, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        start_new_session=True)
+
+
+COMMANDS = {
+    "ping": lambda: None,
+    "resize": resize,
+    "setup": setup,
+    "shrink": shrink,
+    "warm_up": warm_up,
+    "home_token": home_token,
+    "export_home": export_home,
+    "import_home": import_home,
+    "discard": discard,
+    "list_folder": list_folder,
+    "prepare_download": prepare_download,
+    "receive": receive,
+}
 
 
 def main():
@@ -84,7 +251,7 @@ def main():
             try:
                 request = json.loads(line)
                 reply["id"] = request["id"]
-                COMMANDS[request["command"]](**request.get("args", {}))
+                reply["result"] = COMMANDS[request["command"]](**request.get("args", {}))
             except Exception as error:  # Whatever went wrong, the page must hear about it.
                 reply["error"] = f"{type(error).__name__}: {error}"
             port.write(json.dumps(reply).encode() + b"\n")

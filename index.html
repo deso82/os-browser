@@ -3,16 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>OS Browser</title>
-  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="vendor/xterm/xterm.css">
   <link rel="stylesheet" href="src/ui/styles.css">
 </head>
 <body>
+  <header id="bar">
+    <span id="save-state" role="status"></span>
+    <button id="files-button" type="button" disabled>Files</button>
+  </header>
   <p id="status" role="status">Loading…</p>
   <main id="terminal"></main>
   <div id="keys" role="toolbar" aria-label="Terminal keys"></div>
+  <dialog id="files" aria-labelledby="files-title">
+    <h1 id="files-title">Files</h1>
+    <p id="files-path"></p>
+    <ul id="files-list"></ul>
+    <p id="files-message" role="status"></p>
+    <div class="actions">
+      <button id="files-upload" type="button">Upload here</button>
+      <button id="files-close" type="button">Close</button>
+    </div>
+    <h2>Backup</h2>
+    <p>Your home folder is stored only in this browser, which may delete it to free space. Safari does so after 7 days
+      without a visit, unless the page is on the Home Screen. Keep a backup of anything important.</p>
+    <div class="actions">
+      <button id="backup-export" type="button">Export backup</button>
+      <button id="backup-import" type="button">Import backup</button>
+      <button id="erase" type="button" class="danger">Erase everything</button>
+    </div>
+  </dialog>
   <noscript>OS Browser needs JavaScript.</noscript>
   <script type="module" src="src/main.js"></script>
 </body>
