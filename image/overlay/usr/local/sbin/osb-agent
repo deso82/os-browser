@@ -12,6 +12,7 @@ kernel does not notice when the page changes a file or directory it has cached.
 import fcntl
 import json
 import os
+import shlex
 import shutil
 import stat
 import struct
@@ -28,6 +29,8 @@ HOME = "/home/user"
 USER_ID = 1000
 EXCHANGE = "/var/lib/os-browser"
 MAX_ENTRIES = 1000
+TOOLS = "/usr/share/os-browser/tools.json"
+MENUS = "/etc/X11/icewm/"
 BASIC_TOOLS = "cat chmod cp date df du find grep head ls mkdir mv ps rm rmdir sed sort tail touch wc"
 RNDADDENTROPY = 0x40085203
 RNDRESEEDCRNG = 0x5207
@@ -301,6 +304,44 @@ def net_up():
     return result.stdout.split()[2]
 
 
+def read_tools():
+    try:
+        with open(TOOLS) as file:
+            return json.load(file)
+    except FileNotFoundError:  # The standard edition.
+        return []
+
+
+def list_tools():
+    """Lists the tools that can be removed."""
+    return [{"id": tool["id"], "name": tool["name"]} for tool in read_tools()]
+
+
+def remove_tools(ids):
+    """Deletes the programs of tools, and their entries in the menu and the taskbar."""
+    files = [name for tool in read_tools() if tool["id"] in ids for name in tool["files"]]
+    for name in files:
+        if os.path.lexists(name):
+            os.unlink(name)
+    programs = {os.path.basename(name) for name in files}
+    toolbar_changed = False
+    for menu in ("menu", "toolbar"):
+        with open(MENUS + menu) as file:
+            lines = file.readlines()
+        # prog "Name" icon command arguments
+        kept = [line for line in lines if not line.startswith("prog ")
+                or not programs.intersection(map(os.path.basename, shlex.split(line)[3:]))]
+        if kept != lines:
+            with open(MENUS + menu, "w") as file:
+                file.writelines(kept)
+            toolbar_changed |= menu == "toolbar"
+    # The menu is read again when it opens, the taskbar only at a start.
+    if toolbar_changed and os.path.exists("/tmp/desktop-ready"):
+        # Not checked: icesh returns 1 even when IceWM restarts.
+        subprocess.run(["runuser", "-u", "user", "--", "icesh", "restart"], env={**os.environ, "DISPLAY": ":0"},
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
+
+
 COMMANDS = {
     "ping": lambda: None,
     "resize": resize,
@@ -312,6 +353,8 @@ COMMANDS = {
     "keyboard_layout": keyboard_layout,
     "set_clipboard": set_clipboard,
     "net_up": net_up,
+    "list_tools": list_tools,
+    "remove_tools": remove_tools,
     "get_clipboard": get_clipboard,
     "home_token": home_token,
     "export_home": export_home,

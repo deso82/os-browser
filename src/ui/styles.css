@@ -73,6 +73,8 @@ dialog p { margin: 6px 0; overflow-wrap: anywhere; }
 dialog .actions { margin-top: 8px; }
 #files .danger { background: #7a2323; }
 #mode button { display: block; width: 100%; margin-top: 12px; padding: 12px; text-align: left; line-height: 1.4; }
+#mode fieldset { border: 1px solid #555; border-radius: 6px; }
+#tools label, #mode fieldset label { display: block; padding: 6px 0; }
 #mode button b { display: block; font-size: 16px; }
 #mode button small { display: block; color: #999; }
 #chat label, #network label { display: block; margin-bottom: 8px; }
@@ -80,3 +82,5 @@ dialog .actions { margin-top: 8px; }
 #chat-log { list-style: none; margin: 8px 0; padding: 0; height: 40vh; overflow-y: auto; }
 #chat-log li { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 4px; }
 #chat-send { display: flex; gap: 8px; margin-bottom: 8px; }
+
+#files a { color: inherit; }

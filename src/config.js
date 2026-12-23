@@ -20,5 +20,22 @@ export const GUEST = {
     manifest: "debian/manifest.json",
 };
 
+/** @typedef {"standard" | "dev" | "kids"} Edition */
+/** @typedef {"terminal" | "desktop"} Mode */
+
+/** The Debian images and what each can start. @type {Record<Edition, Mode[]>} */
+export const EDITIONS = {
+    standard: ["terminal", "desktop"],
+    dev: ["terminal", "desktop"],
+    kids: ["desktop"],
+};
+
+/**
+ * The name of a file that every edition has its own version of.
+ * @param {string} path as named for the standard edition
+ * @param {Edition} edition
+ */
+export const editionFile = (path, edition) => edition === "standard" ? path : path.replace(".", `-${edition}.`);
+
 /** The shell prompt that ends the boot. */
 export const PROMPT = "user@os-browser:";

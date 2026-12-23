@@ -1,10 +1,11 @@
 #!/bin/sh
-# mmdebstrap customize hook. $1 is the root of the new system.
+# mmdebstrap customize hook. $1 is the root of the new system, $2 the edition.
 set -eu
 root=$1
 here=$(cd "$(dirname "$0")" && pwd)
 
 cp -r --no-preserve=ownership,mode "$here/overlay/." "$root/"
+[ ! -d "$here/editions/$2" ] || cp -r --no-preserve=ownership,mode "$here/editions/$2/." "$root/"
 chmod 440 "$root/etc/sudoers.d/os-browser"
 chmod 755 "$root/usr/local/sbin/osb-agent" "$root/usr/local/bin/osb-session" "$root/etc/X11/icewm/startup"
 chroot "$root" systemctl enable osb-agent.service >/dev/null 2>&1
@@ -36,6 +37,8 @@ chroot "$root" systemctl mask networking.service ifupdown-pre.service modprobe@.
 chroot "$root" update-initramfs -u
 
 chroot "$root" dpkg-query -W -f '${source:Package} ${source:Version}\n' | sort -u >"$root/usr/share/os-browser-sources.txt"
+
+[ ! -e "$root/usr/share/os-browser/tools.json" ] || python3 "$here/tools.py" "$root"
 
 chroot "$root" apt-get clean
 rm -rf "$root"/var/lib/apt/lists/* "$root"/var/cache/debconf/*-old "$root"/var/log/*.log

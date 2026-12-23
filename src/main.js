@@ -7,12 +7,13 @@ import {
     createClipboardButtons, desktopClipboard, handleDesktopKeys, handleTerminalKeys, terminalClipboard,
 } from "./ui/clipboard.js";
 import { createFiles } from "./ui/files.js";
-import { askMode, knownMode, rememberMode } from "./ui/mode.js";
+import { askChoice, knownChoice, rememberChoice } from "./ui/mode.js";
 import { createScreen } from "./ui/screen.js";
 import { createTerminal } from "./ui/terminal.js";
 import { createTouchbar } from "./ui/touchbar.js";
 import { setupArgs } from "./vm/control.js";
 import { storedRelay } from "./net/relay.js";
+import { createTools, removedTools } from "./ui/tools.js";
 import { createNetwork } from "./ui/network.js";
 import { asset, startGuest } from "./vm/emulator.js";
 import { loadManifest } from "./vm/manifest.js";
@@ -43,6 +44,8 @@ if (viewport) {
 }
 
 /** @typedef {import("./vm/emulator.js").Guest} Guest */
+/** @typedef {import("./config.js").Edition} Edition */
+/** @typedef {{edition: Edition, relay: string, screen?: HTMLElement}} StartOptions */
 /** @typedef {ReturnType<typeof createTerminal>} Terminal */
 
 /** @param {Terminal} terminal */
@@ -58,18 +61,17 @@ function createWriter(terminal) {
  * Restores the snapshot. Rejects if that does not work.
  * @param {Terminal} terminal
  * @param {string} state path of the snapshot
- * @param {HTMLElement} [screen]
+ * @param {StartOptions} options
  * @returns {Promise<Guest>}
  */
-async function restore(terminal, state, screen) {
+async function restore(terminal, state, options) {
     /** @type {(error: Error) => void} */
     let fail = () => {};
     const failure = new Promise((_, reject) => fail = reject);
     let running = false;
     const guest = startGuest({
         state,
-        screen,
-        relay: storedRelay(),
+        ...options,
         onOutput: createWriter(terminal),
         onProgress: (loaded, total) => running || showProgress(loaded, total),
         onError: message => running ? showStatus(message) : fail(new Error(message)),
@@ -89,18 +91,17 @@ async function restore(terminal, state, screen) {
 /**
  * Boots Debian from the start. Slow, but needs no snapshot.
  * @param {Terminal} terminal
- * @param {HTMLElement} [screen]
+ * @param {StartOptions} options
  * @returns {Promise<Guest>}
  */
-function boot(terminal, screen) {
+function boot(terminal, options) {
     return new Promise(resolve => {
         const write = createWriter(terminal);
         let output = "";
         let booted = false;
         let failed = false;
         const guest = startGuest({
-            screen,
-            relay: storedRelay(),
+            ...options,
             onOutput(byte) {
                 write(byte);
                 if (booted) return;
@@ -121,9 +122,12 @@ function boot(terminal, screen) {
     });
 }
 
-/** Brings up the network card and says whether the relay answers. @param {Guest} guest */
-async function connectNetwork(guest) {
-    const relay = storedRelay();
+/**
+ * Brings up the network card and says whether the relay answers.
+ * @param {Guest} guest
+ * @param {string} relay
+ */
+async function connectNetwork(guest, relay) {
     if (!relay) return;
     const socket = new WebSocket(relay.replace(/^wisp/, "ws"));
     socket.onopen = () => socket.close();
@@ -162,10 +166,11 @@ async function importHome(guest, data) {
 /**
  * Puts the stored home folder into the guest.
  * @param {Guest} guest
+ * @param {Edition} edition
  * @returns {Promise<"none" | "restored" | "unreadable">}
  */
-async function restoreHome(guest) {
-    const homes = await loadHomes();
+async function restoreHome(guest, edition) {
+    const homes = await loadHomes(edition);
     for (const { data } of homes) {
         try {
             await importHome(guest, new Uint8Array(data));
@@ -180,15 +185,16 @@ async function restoreHome(guest) {
 /**
  * Keeps the home folder saved from now on.
  * @param {Guest} guest
+ * @param {Edition} edition
  * @param {string} [token] the state that is already saved
  */
-function startSaving(guest, token) {
+function startSaving(guest, edition, token) {
     let asked = false;
     return createAutosave({
         guest,
         token,
         async store(data) {
-            await saveHome(data);
+            await saveHome(data, edition);
             if (asked) return;
             asked = true;
             // Not awaited: Firefox asks the user.
@@ -209,6 +215,10 @@ async function eraseEverything() {
     await eraseHomes();
     for (const name of await caches.keys()) {
         if (name.startsWith("os-browser-")) await caches.delete(name);
+    }
+    // The chat name, the mode and the relay address, which may be secret.
+    for (const key of Object.keys(localStorage)) {
+        if (key.startsWith("os-browser-")) localStorage.removeItem(key);
     }
     location.reload();
 }
@@ -259,6 +269,12 @@ async function showDesktop(guest, screen, start) {
 }
 
 async function main() {
+    // Another site could show the page in a frame and trick the user into clicking. GitHub Pages
+    // cannot send the header that forbids this.
+    if (window.top !== window.self) {
+        showStatus("Open OS Browser in its own tab.");
+        return;
+    }
     if (typeof WebAssembly !== "object") {
         showStatus("This browser does not support WebAssembly.");
         return;
@@ -268,10 +284,14 @@ async function main() {
     const claim = claimSaving();
     await enableOffline();
 
-    const manifest = loadManifest(asset);
-    manifest.catch(() => {}); // Handled below.
-    const mode = knownMode() ?? await askMode(/** @type {HTMLDialogElement} */ (element("mode")), manifest);
+    const known = knownChoice();
+    const { edition, mode } = known.mode ? { edition: known.edition, mode: known.mode } : await askChoice(
+        /** @type {HTMLDialogElement} */ (element("mode")), known.edition, each => loadManifest(asset, each));
+    const kids = edition === "kids";
     const screen = mode === "desktop" ? element("screen") : undefined;
+    // Children get no way to reach strangers.
+    const relay = kids ? "" : storedRelay();
+    const options = { edition, relay, screen };
 
     /** @type {Guest | undefined} */
     let guest;
@@ -279,27 +299,35 @@ async function main() {
     if (!new URLSearchParams(location.search).has("boot")) {
         try {
             if (screen) element("terminal").hidden = true;
-            guest = await restore(terminal, (await manifest)[mode].path, screen);
+            const snapshot = (await loadManifest(asset, edition))[mode];
+            if (!snapshot) throw new Error(`No snapshot for ${mode}`);
+            guest = await restore(terminal, snapshot.path, options);
         } catch (error) {
             console.warn("Cannot use the snapshot, booting instead.", error);
             element("terminal").hidden = false;
             terminal.reset();
         }
     }
-    const running = guest ?? await boot(terminal, screen);
+    const running = guest ?? await boot(terminal, options);
+
+    const removed = removedTools(edition);
+    if (removed.length) {
+        await running.request("remove_tools", { ids: removed }, 60_000)
+            .catch(error => console.warn("Cannot remove tools.", error));
+    }
 
     showStatus("Loading your files…");
     /** @type {ReturnType<typeof createAutosave> | undefined} */
     let autosave;
     const maySave = await claim;
     try {
-        const home = await restoreHome(running);
+        const home = await restoreHome(running, edition);
         if (home === "none" && !screen) running.request("warm_up").catch(console.warn);
         if (home === "unreadable") {
             // Saving now would replace archives that a later version may still read.
             showSaveState("Your saved files cannot be read, so nothing is saved.", true);
         } else if (maySave) {
-            autosave = startSaving(running, await running.request("home_token", {}, 60_000));
+            autosave = startSaving(running, edition, await running.request("home_token", {}, 60_000));
         } else {
             showSaveState("Open in another tab, so nothing is saved here.", true);
         }
@@ -322,12 +350,17 @@ async function main() {
             if (!maySave) return;
             // Without a token, the imported files are saved at once.
             await autosave?.stop();
-            autosave = startSaving(running);
+            autosave = startSaving(running, edition);
             await autosave.save();
         },
         async erase() {
             await autosave?.stop();
             await eraseEverything();
+        },
+        async changeEdition() {
+            await autosave?.save();
+            rememberChoice(null);
+            location.replace(location.pathname);
         },
         onClose() {
             running.setKeyboard(true);
@@ -351,6 +384,20 @@ async function main() {
     });
     filesButton.disabled = false;
 
+    const restart = async () => {
+        await autosave?.save();
+        rememberChoice({ edition, mode });
+        location.replace(location.pathname);
+    };
+    running.request("list_tools").then(tools => createTools({ edition, tools, restart })).catch(console.warn);
+
+    if (kids) {
+        // Erasing would also delete the files of the other editions.
+        for (const id of ["chat-button", "network-button", "erase"]) element(id).hidden = true;
+        showStatus("");
+        return;
+    }
+
     createChat({
         saveToDebian: async (name, data) => {
             const path = await running.writeFile(data);
@@ -370,13 +417,9 @@ async function main() {
             running.setKeyboard(true);
             focus();
         },
-        async restart() {
-            await autosave?.save();
-            rememberMode(screen ? "desktop" : "terminal");
-            location.replace(location.pathname);
-        },
+        restart,
     });
-    connectNetwork(running);
+    connectNetwork(running, relay);
 
     const modeButton = /** @type {HTMLButtonElement} */ (element("mode-button"));
     modeButton.textContent = screen ? "Terminal" : "Desktop";
@@ -385,7 +428,7 @@ async function main() {
         if (!confirm(`Switching restarts Debian and closes all programs. ${kept}`)) return;
         modeButton.disabled = true;
         await autosave?.save();
-        rememberMode(screen ? "terminal" : "desktop");
+        rememberChoice({ edition, mode: screen ? "terminal" : "desktop" });
         location.replace(location.pathname);
     });
     modeButton.hidden = false;

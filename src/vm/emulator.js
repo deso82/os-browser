@@ -1,6 +1,6 @@
 // The only module of the page that touches the v86 API.
 import { V86 } from "../../vendor/v86/libv86.mjs";
-import { GUEST } from "../config.js";
+import { editionFile, GUEST } from "../config.js";
 import { released } from "../ui/typing.js";
 import { createControl } from "./control.js";
 
@@ -14,13 +14,14 @@ export const asset = path => new URL(path, root).href;
  * Starts the guest from a snapshot, or boots it if there is none.
  * @param {object} options
  * @param {string} [options.state] path of the snapshot
+ * @param {import("../config.js").Edition} options.edition
  * @param {string} [options.relay] a Wisp relay for the network
  * @param {HTMLElement} [options.screen] where to show the desktop; contains a <div> and a <canvas>
  * @param {(byte: number) => void} options.onOutput
  * @param {(loaded: number, total: number) => void} options.onProgress
  * @param {(message: string) => void} options.onError
  */
-export function startGuest({ state, relay, screen, onOutput, onProgress, onError }) {
+export function startGuest({ state, edition, relay, screen, onOutput, onProgress, onError }) {
     const files = { baseurl: asset(GUEST.fsFiles) };
     const emulator = new V86({
         wasm_path: asset(GUEST.wasm),
@@ -37,7 +38,7 @@ export function startGuest({ state, relay, screen, onOutput, onProgress, onError
             filesystem: files,
         } : {
             cmdline: GUEST.cmdline,
-            filesystem: { ...files, basefs: asset(GUEST.fsIndex) },
+            filesystem: { ...files, basefs: asset(editionFile(GUEST.fsIndex, edition)) },
             bzimage_initrd_from_filesystem: true,
         },
     });

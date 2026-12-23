@@ -17,5 +17,7 @@ test("Debian boots to a working system", { timeout: 600_000 }, async t => {
     assert.match(await guest.run("dpkg --audit; echo audited"), /^audited$/);
     assert.match(await guest.run("python3 -c 'print(6*7)'"), /^42$/);
     assert.equal(await guest.run("systemctl --failed --no-pager --no-legend --plain"), "");
+    // The image is public: a key in it would be shared by everyone.
+    assert.equal(await guest.run("ls /etc/ssh/ssh_host_* 2>/dev/null | wc -l"), "0");
     await guest.request("ping", {}, 60_000);
 });

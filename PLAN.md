@@ -380,6 +380,24 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - Names are resolved by the page over HTTPS at `cloudflare-dns.com`.
 - Tests use a relay that connects only to the test server, so `apt update` through a real relay is not tested.
 
+**M6 as built**
+
+- Erasing also removes the settings in `localStorage`. The page refuses to run in a frame.
+- Tests check the size budgets, and that the image holds no SSH host keys.
+- The page links the licences and the Debian source versions. GPL-3.0 and the addon-fit licence were added.
+- Not done: screen-reader mode, keeping the terminal above the on-screen keyboard, pausing a hidden machine,
+  offering the terminal after running out of memory, and a monthly image rebuild (raise `DEBIAN_SNAPSHOT` by hand).
+- Open before 1.0: [device checks](docs/devices.md) on real hardware.
+
+**Editions as built** (Standard, Developer, Kids)
+
+- Each is an image with its own index, snapshots and `sources` list. `files/` is named by content, so shared files are stored once.
+- Pages allows 1 GB. Left out for size: Java, Go, Clang, GCompris, SuperTux and Tux Paint's stamps.
+- Removing a tool deletes its programs after each start; the choice is in `localStorage`. It is for tidiness: unused tools are
+  never downloaded anyway.
+- Switching the edition replaces the files kept for offline use.
+- 64-bit is not possible: v86 has no 64-bit extensions. This also rules out VS Code and VSCodium.
+
 Order matters: M1 is the main go/no-go gate. If Debian standard is too large or slow, trim packages before building more UI.
 
 ## 14. Risks
@@ -400,12 +418,9 @@ Order matters: M1 is the main go/no-go gate. If Debian standard is too large or 
 
 - The repository will be public.
 - Project code is MIT licensed.
+- Debian's packages keep their own licences; their source is offered by linking Debian's `snapshot.debian.org`.
 - Console first; the desktop (IceWM) follows at M4.
 - The user chooses between terminal and desktop.
-
-**Open**
-
-- Is a user-supplied relay enough for networking in v1? (recommended; needed by M5)
 
 **Owner setup before M1 goes live**
 

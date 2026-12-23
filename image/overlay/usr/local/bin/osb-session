@@ -3,4 +3,5 @@
 cd /home/user || exit
 xrdb -nocpp -merge /etc/X11/Xresources/os-browser
 exec runuser -u user -- env HOME=/home/user USER=user LOGNAME=user SHELL=/bin/bash LANG=en_US.UTF-8 \
+    SDL_AUDIODRIVER=dummy \
     dbus-launch --exit-with-session icewm-session
