@@ -8,11 +8,14 @@ body {
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 #status { padding: 6px 8px; background: #222; }
+#bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px; background: #1a1a1a; }
+#save-state { color: #999; }
+#save-state.problem { color: #ffb454; }
 #terminal { flex: 1; min-height: 0; padding: 4px; }
 #keys { display: none; gap: 4px; padding: 4px; }
-#keys button {
-    flex: 1;
-    min-height: 40px;
+button {
+    min-height: 32px;
+    padding: 0 12px;
     border: 0;
     border-radius: 6px;
     background: #333;
@@ -20,5 +23,41 @@ body {
     font: inherit;
     touch-action: manipulation;
 }
+button:disabled { opacity: 0.5; }
+#keys button { flex: 1; min-height: 40px; padding: 0; }
 #keys button[aria-pressed="true"] { background: #2a6fdb; }
 @media (pointer: coarse) { #keys:not(:empty) { display: flex; } }
+
+#files {
+    width: min(560px, 100vw - 16px);
+    max-height: calc(100dvh - 16px);
+    margin: auto;
+    padding: 16px;
+    border: 1px solid #444;
+    border-radius: 10px;
+    background: #181818;
+    color: #ddd;
+    overflow: auto;
+}
+#files::backdrop { background: rgb(0 0 0 / 60%); }
+#files h1 { font-size: 18px; }
+#files h2 { margin-top: 20px; font-size: 15px; }
+#files p { margin: 6px 0; overflow-wrap: anywhere; }
+#files button { min-height: 40px; }
+#files-path { color: #999; }
+#files-list { max-height: 40vh; padding: 0; overflow: auto; list-style: none; }
+#files-list button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    border-radius: 0;
+    background: none;
+    border-bottom: 1px solid #2a2a2a;
+    text-align: left;
+}
+#files-list span { overflow-wrap: anywhere; }
+#files-list small { color: #999; white-space: nowrap; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#files .danger { background: #7a2323; }

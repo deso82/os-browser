@@ -2,8 +2,17 @@
 
 A Debian system that runs entirely in a browser tab: <https://deso82.github.io/os-browser/>
 
-**Status: M2.** The page restores a snapshot of a booted Debian 12 (i386, standard system), so the shell is ready within
-seconds. Add `?boot` to the address to watch a real boot instead. Files are lost on reload; that is next on the [plan](PLAN.md).
+**Status: M3.** The page restores a snapshot of a booted Debian 12 (i386, standard system), so the shell is ready within
+seconds. Add `?boot` to the address to watch a real boot instead.
+
+- **Your home folder is kept** in this browser, on this device. Everything else, such as installed packages, is lost on reload.
+- **Files** (top right) uploads, downloads, and exports or imports a backup. Browsers may delete stored data, so keep a backup.
+- **Offline:** the page starts without a network after one visit. Basic commands work offline, and so do
+  programs you have used before. Others wait until the network is back.
+- **Install it:** "Add to Home Screen" or "Install" in the browser menu. On an iPhone, the installed app does not share files
+  with Safari: export a backup in Safari first, then import it in the app.
+
+What comes next is in the [plan](PLAN.md).
 
 ## Develop
 

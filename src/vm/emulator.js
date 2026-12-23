@@ -3,6 +3,8 @@ import { V86 } from "../../vendor/v86/libv86.mjs";
 import { GUEST } from "../config.js";
 import { createControl } from "./control.js";
 
+/** @typedef {ReturnType<typeof startGuest>} Guest */
+
 const root = new URL("../../", import.meta.url);
 /** @param {string} path */
 export const asset = path => new URL(path, root).href;
@@ -49,6 +51,18 @@ export function startGuest({ state, onOutput, onProgress, onError }) {
         /** @param {string} text */
         send: text => emulator.serial_send_bytes(0, encoder.encode(text)),
         request: createControl(emulator),
+        /** @param {string} path a file the guest has synced */
+        readFile: async path => (await emulator.read_file(path)).slice(),
+        /**
+         * Passes data to the guest as a new file in the exchange folder.
+         * @param {Uint8Array} data
+         * @returns {Promise<string>} the path
+         */
+        async writeFile(data) {
+            const path = `/var/lib/os-browser/import-${crypto.randomUUID()}`;
+            await emulator.create_file(path, data);
+            return path;
+        },
         destroy: () => emulator.destroy(),
     };
 }

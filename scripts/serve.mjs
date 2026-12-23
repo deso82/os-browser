@@ -12,6 +12,9 @@ const types = {
     ".mjs": "text/javascript",
     ".css": "text/css",
     ".wasm": "application/wasm",
+    ".json": "application/json",
+    ".webmanifest": "application/manifest+json",
+    ".png": "image/png",
 };
 
 createServer(async (request, response) => {

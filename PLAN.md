@@ -2,7 +2,7 @@
 
 A real Debian system running entirely inside a browser tab, on desktop, tablet or phone. It is served as static files from GitHub Pages, with no backend.
 
-Status: **M0 to M2 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
+Status: **M0 to M3 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
 
 ---
 
@@ -340,6 +340,16 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - Measured in Chromium with throttled networking: prompt after **7.6 s at 50 Mbit/s** (G4: under 15 s), 15 s at 20 Mbit/s, 1.5 s without a limit. A cold boot takes 60 to 100 s and remains as the fallback.
 - `osb-agent` (Python, JSON lines on ttyS1) knows `ping`, `setup` (size, clock, timezone, randomness, machine-id), `resize` and `shrink`. The other commands in section 6 follow with M3 and M5.
 - The touch key bar (Esc, Tab, Ctrl, arrows) was moved here from M4, because phones cannot use a shell well without it.
+
+**M3 as built** differs from section 7:
+
+- The home archive is in IndexedDB, not OPFS: a transaction is stored completely or not at all, which replaces the write, verify and rename steps. One previous copy is kept and used if the current one cannot be read.
+- The guest looks for changes every 5 s (less often if checking is slow) and when the tab is hidden. `~/.cache` is not saved.
+- Files move through `/var/lib/os-browser` in the shared root file system. `osb-agent` gained `home_token`, `export_home`, `import_home`, `discard`, `list_folder`, `prepare_download`, `receive` and `warm_up`.
+- `warm_up` runs on a first visit. It reads the shell's start files and basic tools, which the snapshot has in memory, so that they are there offline. A program that was never used waits until the network is back.
+- `sw.js` keeps image files under their content hash (cache first) and everything else for offline use (network first). A new snapshot clears the old image files.
+- Further tabs work but do not save.
+- **Left out:** the full snapshot ("Save machine"). It would hold the memory and all changed files, and every image update would discard it. Until then, packages installed with `apt` are lost on reload; without networking (M5) there is little to install.
 
 Order matters: M1 is the main go/no-go gate. If Debian standard is too large or slow, trim packages before building more UI.
 
