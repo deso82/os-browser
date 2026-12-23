@@ -13,6 +13,7 @@ import { createTerminal } from "./ui/terminal.js";
 import { createTouchbar } from "./ui/touchbar.js";
 import { setupArgs } from "./vm/control.js";
 import { storedRelay } from "./net/relay.js";
+import { createTools, removedTools } from "./ui/tools.js";
 import { createNetwork } from "./ui/network.js";
 import { asset, startGuest } from "./vm/emulator.js";
 import { loadManifest } from "./vm/manifest.js";
@@ -309,6 +310,12 @@ async function main() {
     }
     const running = guest ?? await boot(terminal, options);
 
+    const removed = removedTools(edition);
+    if (removed.length) {
+        await running.request("remove_tools", { ids: removed }, 60_000)
+            .catch(error => console.warn("Cannot remove tools.", error));
+    }
+
     showStatus("Loading your files…");
     /** @type {ReturnType<typeof createAutosave> | undefined} */
     let autosave;
@@ -377,6 +384,13 @@ async function main() {
     });
     filesButton.disabled = false;
 
+    const restart = async () => {
+        await autosave?.save();
+        rememberChoice({ edition, mode });
+        location.replace(location.pathname);
+    };
+    running.request("list_tools").then(tools => createTools({ edition, tools, restart })).catch(console.warn);
+
     if (kids) {
         // Erasing would also delete the files of the other editions.
         for (const id of ["chat-button", "network-button", "erase"]) element(id).hidden = true;
@@ -403,11 +417,7 @@ async function main() {
             running.setKeyboard(true);
             focus();
         },
-        async restart() {
-            await autosave?.save();
-            rememberChoice({ edition, mode });
-            location.replace(location.pathname);
-        },
+        restart,
     });
     connectNetwork(running, relay);
 

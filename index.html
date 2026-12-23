@@ -57,11 +57,24 @@
       <button id="backup-export" type="button">Export backup</button>
       <button id="backup-import" type="button">Import backup</button>
       <button id="edition" type="button">Change edition</button>
+      <button id="tools-button" type="button" hidden>Choose tools</button>
       <button id="erase" type="button" class="danger">Erase everything</button>
     </div>
     <p><small>Based on Debian; not affiliated with the Debian project.
       <a href="https://github.com/deso82/os-browser/blob/main/THIRD_PARTY.md" target="_blank" rel="noopener">Licences</a> ·
       <a href="debian/sources.txt" target="_blank" rel="noopener">Debian source versions</a></small></p>
+  </dialog>
+  <dialog id="tools" aria-labelledby="tools-title">
+    <h1 id="tools-title">Tools</h1>
+    <form id="tools-form">
+      <p>Untick what you do not need. It disappears from the menu and the command line.</p>
+      <div id="tools-list"></div>
+      <p id="tools-message" role="alert"></p>
+      <div class="actions">
+        <button type="submit">Apply and restart</button>
+        <button id="tools-close" type="button">Close</button>
+      </div>
+    </form>
   </dialog>
   <dialog id="chat" aria-labelledby="chat-title">
     <h1 id="chat-title">Chat</h1>

@@ -49,3 +49,27 @@ test("the kids edition keeps to itself @editions", async ({ page }) => {
     await page.locator("#files-button").click();
     await expect(page.locator("#files").getByRole("button", { name: "kids.txt" })).toBeVisible();
 });
+
+test("tools can be removed and brought back @editions", async ({ page }) => {
+    page.on("dialog", question => void question.accept());
+    await page.goto("./?edition=dev&mode=terminal");
+    const screen = page.locator(".xterm-rows");
+    const dialog = page.locator("#tools");
+    const setLua = async wanted => {
+        await filesReady(page);
+        await page.locator("#files-button").click();
+        await page.getByRole("button", { name: "Choose tools" }).click();
+        await dialog.getByRole("checkbox", { name: "Lua" }).setChecked(wanted);
+        const loaded = page.waitForEvent("load");
+        await dialog.getByRole("button", { name: "Apply" }).click();
+        await loaded;
+        await filesReady(page);
+        await page.locator(".xterm-screen").click();
+        await page.keyboard.type("lua5.4 -e 'print(6*7 .. \"n\")'; sqlite3 --version >/dev/null && echo sql$((1+1))\n");
+        await expect(screen).toContainText("sql2");
+    };
+    await setLua(false);
+    await expect(screen).toContainText("command not found");
+    await setLua(true);
+    await expect(screen).toContainText("42n");
+});

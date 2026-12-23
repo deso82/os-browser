@@ -38,6 +38,8 @@ chroot "$root" update-initramfs -u
 
 chroot "$root" dpkg-query -W -f '${source:Package} ${source:Version}\n' | sort -u >"$root/usr/share/os-browser-sources.txt"
 
+[ ! -e "$root/usr/share/os-browser/tools.json" ] || python3 "$here/tools.py" "$root"
+
 chroot "$root" apt-get clean
 rm -rf "$root"/var/lib/apt/lists/* "$root"/var/cache/debconf/*-old "$root"/var/log/*.log
 : >"$root/etc/machine-id"
