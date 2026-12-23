@@ -413,9 +413,6 @@ Order matters: M1 is the main go/no-go gate. If Debian standard is too large or 
 - Console first; the desktop (IceWM) follows at M4.
 - The user chooses between terminal and desktop.
 
-**Open**
-
-
 **Owner setup before M1 goes live**
 
 - Settings → Pages → Source: **GitHub Actions**.
