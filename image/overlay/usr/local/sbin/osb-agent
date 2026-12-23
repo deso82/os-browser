@@ -337,7 +337,9 @@ def remove_tools(ids):
             toolbar_changed |= menu == "toolbar"
     # The menu is read again when it opens, the taskbar only at a start.
     if toolbar_changed and os.path.exists("/tmp/desktop-ready"):
-        x("runuser", "-u", "user", "--", "icesh", "restart")
+        # Not checked: icesh returns 1 even when IceWM restarts.
+        subprocess.run(["runuser", "-u", "user", "--", "icesh", "restart"], env={**os.environ, "DISPLAY": ":0"},
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
 
 
 COMMANDS = {

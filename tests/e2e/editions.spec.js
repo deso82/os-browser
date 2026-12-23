@@ -73,3 +73,20 @@ test("tools can be removed and brought back @editions", async ({ page }) => {
     await setLua(true);
     await expect(screen).toContainText("42n");
 });
+
+test("a tool with a taskbar button can be removed from the desktop @editions", async ({ page }) => {
+    /** @type {string[]} */
+    const warnings = [];
+    page.on("console", message => {
+        if (message.text().includes("Cannot remove tools")) warnings.push(message.text());
+    });
+    await page.addInitScript(() => localStorage.setItem("os-browser-removed-kids", '["paint"]'));
+    await page.goto("./?edition=kids");
+    await filesReady(page);
+    await page.locator("#files-button").click();
+    await page.getByRole("button", { name: "Choose tools" }).click();
+    const dialog = page.locator("#tools");
+    await expect(dialog.getByRole("checkbox", { name: "Tux Paint" })).not.toBeChecked();
+    await expect(dialog.getByRole("checkbox", { name: "Chess" })).toBeChecked();
+    expect(warnings).toEqual([]);
+});
