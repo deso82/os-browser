@@ -1,0 +1,26 @@
+# Drawing is slow in an emulator, so nothing is animated or shown while moving.
+OpaqueMove=0
+OpaqueResize=0
+TaskBarShowWorkspaces=0
+TaskBarShowCPUStatus=0
+TaskBarShowMEMStatus=0
+TaskBarShowNetStatus=0
+TaskBarShowMailboxStatus=0
+TaskBarShowAPMStatus=0
+TaskBarShowWindowListMenu=0
+TaskBarShowShowDesktopButton=1
+TaskBarLaunchOnSingleClick=1
+WorkspaceNames=" 1 "
+TimeFormat="%H:%M"
+ShowLogoutMenu=0
+ShowThemesMenu=0
+ShowSettingsMenu=0
+ShowHelp=0
+ShowRun=0
+Splash=""
+ShowProgramsMenu=0
+ShowWindowList=0
+ShowAbout=0
+TaskBarShowWindowIcons=1
+# On a Mac, Cmd arrives as this key and is part of Cmd+C.
+Win95Keys=0

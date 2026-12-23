@@ -21,7 +21,7 @@ async function ready(page) {
 test("files survive a reload, and move in and out", async ({ page }) => {
     const screen = page.locator(".xterm-rows");
     const state = page.locator("#save-state");
-    await page.goto("./");
+    await page.goto("./?mode=terminal");
     await ready(page);
     await expect(state).toBeEmpty();
     await type(page, "echo kept-$((40+2)) > note.txt\n");
@@ -72,10 +72,10 @@ test("files survive a reload, and move in and out", async ({ page }) => {
 });
 
 test("a second tab does not save", async ({ page, context }) => {
-    await page.goto("./");
+    await page.goto("./?mode=terminal");
     await ready(page);
     const second = await context.newPage();
-    await second.goto("./");
+    await second.goto("./?mode=terminal");
     await ready(second);
     await expect(second.locator("#save-state")).toContainText("Open in another tab");
 });
@@ -87,7 +87,7 @@ test("starts and runs known programs without a network", async ({ page }, { para
     try {
         await new Promise(resolve => server.stdout.once("data", resolve));
         const screen = page.locator(".xterm-rows");
-        await page.goto(`http://localhost:${port}/os-browser/`);
+        await page.goto(`http://localhost:${port}/os-browser/?mode=terminal`);
         await ready(page);
         await type(page, "while pgrep -f login.-[i] >/dev/null; do sleep 1; done; dpkg --version | head -1; echo offline-$((40+2)) > note.txt\n");
         await expect(screen).toContainText("package management program");

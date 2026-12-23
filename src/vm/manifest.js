@@ -1,14 +1,22 @@
 import { GUEST } from "../config.js";
 
+/** @typedef {"terminal" | "desktop"} Mode */
+/** @typedef {{path: string, size: number}} Snapshot path relative to the site root, size in bytes */
+
 /**
  * @param {any} data
- * @returns {{state: string}} the path of the snapshot, relative to the site root
+ * @returns {Record<Mode, Snapshot>}
  */
 export function parseManifest(data) {
-    if (data?.schema !== 1 || !/^debian\/state-[0-9a-f]+\.bin\.zst$/.test(data.state)) {
-        throw new Error("Unknown manifest format");
-    }
-    return { state: data.state };
+    /** @param {Mode} mode */
+    const snapshot = mode => {
+        const { path, size } = data?.states?.[mode] ?? {};
+        if (data?.schema !== 2 || !/^debian\/state-[0-9a-f]+-[a-z]+\.bin\.zst$/.test(path) || !(size > 0)) {
+            throw new Error("Unknown manifest format");
+        }
+        return { path, size };
+    };
+    return { terminal: snapshot("terminal"), desktop: snapshot("desktop") };
 }
 
 /** @param {(path: string) => string} asset */

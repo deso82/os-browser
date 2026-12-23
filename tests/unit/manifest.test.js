@@ -3,9 +3,13 @@ import { test } from "node:test";
 import { parseManifest } from "../../src/vm/manifest.js";
 
 test("only snapshots of this site are accepted", () => {
-    const state = "debian/state-0123abcd.bin.zst";
-    assert.deepEqual(parseManifest({ schema: 1, state }), { state });
-    for (const bad of [null, {}, { schema: 2, state }, { schema: 1, state: "https://example.com/x" }]) {
-        assert.throws(() => parseManifest(bad));
-    }
+    const terminal = { path: "debian/state-0123abcd-terminal.bin.zst", size: 5 };
+    const desktop = { path: "debian/state-0123abcd-desktop.bin.zst", size: 6 };
+    const good = { schema: 2, states: { terminal, desktop } };
+    assert.deepEqual(parseManifest(good), { terminal, desktop });
+    for (const bad of [
+        null, {}, { ...good, schema: 1 }, { schema: 2, states: { terminal } },
+        { schema: 2, states: { terminal, desktop: { ...desktop, path: "https://example.com/x" } } },
+        { schema: 2, states: { terminal, desktop: { path: desktop.path } } },
+    ]) assert.throws(() => parseManifest(bad));
 });

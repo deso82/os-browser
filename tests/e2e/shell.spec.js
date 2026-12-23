@@ -14,7 +14,7 @@ test("starts from the snapshot and runs commands", async ({ page, isMobile }) =>
     page.on("console", message => ["error", "warning"].includes(message.type()) && errors.push(message.text()));
 
     const start = Date.now();
-    await page.goto("./");
+    await page.goto("./?mode=terminal");
     const screen = page.locator(".xterm-rows");
     await expect(screen).toContainText(PROMPT, { timeout: 60_000 });
     console.log(`prompt after ${((Date.now() - start) / 1000).toFixed(1)} s`);
@@ -33,7 +33,8 @@ test("starts from the snapshot and runs commands", async ({ page, isMobile }) =>
         await expect(screen).toContainText("started");
         await keys.getByRole("button", { name: "Ctrl" }).click();
         await page.keyboard.type("c");
-        await expect(screen).toContainText("^C");
+        // The keys below are for the shell, so wait until it is back.
+        await expect(screen).toContainText(/\^C.*user@os-browser/);
         await keys.getByRole("button", { name: "Up" }).click();
         await keys.getByRole("button", { name: "Up" }).click();
         await page.keyboard.type("\n");
@@ -61,7 +62,7 @@ test("boots Debian when there is no snapshot", async ({ page }) => {
         window.fetch = (url, options) => original(String(url).replace("manifest.json", "missing.json"), options);
     });
     const missing = page.waitForResponse("**/debian/missing.json");
-    await page.goto("./");
+    await page.goto("./?mode=terminal");
     expect((await missing).status()).toBe(404);
     const screen = page.locator(".xterm-rows");
     await expect(screen).toContainText(PROMPT, { timeout: 300_000 });

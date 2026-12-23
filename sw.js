@@ -29,8 +29,10 @@ async function cacheFirst(event, path) {
     const cached = await cache.match(event.request);
     if (cached) return cached;
 
-    // A new snapshot belongs to a new image. What is stored now can go when it has arrived.
-    const outdated = path.startsWith("debian/state-") ? await cache.keys() : [];
+    // The first snapshot of another build belongs to a new image. What is stored now can go when it has arrived.
+    const build = path.match(/^debian\/state-[0-9a-f]+-/)?.[0];
+    const stored = build ? await cache.keys() : [];
+    const outdated = stored.some(({ url }) => url.includes(build)) ? [] : stored;
     const response = await fetch(event.request);
     if (response.status === 200) {
         const copy = response.clone();
@@ -44,7 +46,7 @@ async function cacheFirst(event, path) {
 
 async function networkFirst(event) {
     const cache = await caches.open(PAGE);
-    // The start page works the same with "?boot".
+    // The start page works the same with "?boot" or "?mode=desktop".
     const key = event.request.url.split(/[?#]/)[0];
     try {
         // "no-cache" asks the server whether the browser's copy is still current.

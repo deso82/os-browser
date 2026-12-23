@@ -2,8 +2,14 @@
 
 A Debian system that runs entirely in a browser tab: <https://deso82.github.io/os-browser/>
 
-**Status: M3.** The page restores a snapshot of a booted Debian 12 (i386, standard system), so the shell is ready within
+**Status: M4.** The page restores a snapshot of a booted Debian 12 (i386, standard system), so it is ready within
 seconds. Add `?boot` to the address to watch a real boot instead.
+
+- **Terminal or desktop:** you choose on the first visit, and the button at the top switches (this restarts the machine).
+  The desktop is IceWM with a file manager, a text editor and a terminal. The first start of a program takes some seconds.
+- **Touch:** tap is a click, long press a right click, two fingers scroll. The bar below has a keyboard button.
+- **Copy and paste** between your device and Debian: the **Copy** and **Paste** buttons, or the usual shortcuts.
+  In a terminal, Ctrl+C copies only selected text and otherwise stops the program.
 
 - **Your home folder is kept** in this browser, on this device. Everything else, such as installed packages, is lost on reload.
 - **Files** (top right) uploads, downloads, and exports or imports a backup. Browsers may delete stored data, so keep a backup.

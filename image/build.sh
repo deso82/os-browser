@@ -18,7 +18,7 @@ fetch_tool fs2json.py "$FS2JSON_SHA256"
 fetch_tool copy-to-sha256.py "$COPY_TO_SHA256_SHA256"
 
 mirror=https://snapshot.debian.org/archive
-packages=$(cat "$HERE"/packages/{common,console}.list | paste -sd,)
+packages=$(cat "$HERE"/packages/{common,console,desktop}.list | paste -sd,)
 SOURCE_DATE_EPOCH=$(date -ud "${DEBIAN_SNAPSHOT:0:8}" +%s)
 export SOURCE_DATE_EPOCH
 

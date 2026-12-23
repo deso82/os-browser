@@ -1,6 +1,7 @@
 // The only module of the page that touches the v86 API.
 import { V86 } from "../../vendor/v86/libv86.mjs";
 import { GUEST } from "../config.js";
+import { released } from "../ui/typing.js";
 import { createControl } from "./control.js";
 
 /** @typedef {ReturnType<typeof startGuest>} Guest */
@@ -13,11 +14,12 @@ export const asset = path => new URL(path, root).href;
  * Starts the guest from a snapshot, or boots it if there is none.
  * @param {object} options
  * @param {string} [options.state] path of the snapshot
+ * @param {HTMLElement} [options.screen] where to show the desktop; contains a <div> and a <canvas>
  * @param {(byte: number) => void} options.onOutput
  * @param {(loaded: number, total: number) => void} options.onProgress
  * @param {(message: string) => void} options.onError
  */
-export function startGuest({ state, onOutput, onProgress, onError }) {
+export function startGuest({ state, screen, onOutput, onProgress, onError }) {
     const files = { baseurl: asset(GUEST.fsFiles) };
     const emulator = new V86({
         wasm_path: asset(GUEST.wasm),
@@ -26,6 +28,7 @@ export function startGuest({ state, onOutput, onProgress, onError }) {
         uart1: true,
         autostart: true,
         disable_speaker: true,
+        ...screen ? { screen: { container: screen } } : { disable_keyboard: true, disable_mouse: true },
         ...state ? {
             initial_state: { url: asset(state) },
             filesystem: files,
@@ -42,6 +45,17 @@ export function startGuest({ state, onOutput, onProgress, onError }) {
     emulator.add_listener("download-error", (/** @type {{file_name: string}} */ e) => {
         onError(`Could not download ${e.file_name}.`);
     });
+    /** @type {[number, number] | undefined} */
+    let screenSize;
+    /** @type {(width: number, height: number) => void} */
+    let onScreenSize = () => {};
+    emulator.add_listener("screen-set-size", (/** @type {[number, number, number]} */ [width, height, bits]) => {
+        if (!bits) return; // Text mode: the size is in characters.
+        screenSize = [width, height];
+        onScreenSize(width, height);
+    });
+    /** @param {number[]} codes */
+    const sendCodes = codes => void emulator.keyboard_send_scancodes(codes);
     const encoder = new TextEncoder();
     return {
         /** Resolves when the processor runs. */
@@ -63,6 +77,21 @@ export function startGuest({ state, onOutput, onProgress, onError }) {
             await emulator.create_file(path, data);
             return path;
         },
+        /** @param {(width: number, height: number) => void} listener called now and on every change, in pixels */
+        onScreenSize(listener) {
+            onScreenSize = listener;
+            if (screenSize) listener(...screenSize);
+        },
+        sendCodes,
+        /** @param {number[]} code */
+        pressKey(code) {
+            sendCodes(code);
+            sendCodes(released(code));
+        },
+        /** @param {string} text only characters of a US keyboard arrive */
+        typeText: text => void emulator.keyboard_send_text(text),
+        /** @param {boolean} enabled whether the desktop gets all key presses on the page */
+        setKeyboard: enabled => screen && emulator.keyboard_set_enabled(enabled),
         destroy: () => emulator.destroy(),
     };
 }
