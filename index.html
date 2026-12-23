@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss: ws://localhost:*; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>OS Browser</title>
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="icons/icon-192.png">
@@ -20,6 +20,7 @@
       <button id="paste-button" type="button" disabled>Paste</button>
       <button id="mode-button" type="button" disabled hidden></button>
       <button id="files-button" type="button" disabled>Files</button>
+      <button id="chat-button" type="button" disabled>Chat</button>
     </span>
   </header>
   <p id="status" role="status">Loading…</p>
@@ -49,6 +50,30 @@
       <button id="backup-export" type="button">Export backup</button>
       <button id="backup-import" type="button">Import backup</button>
       <button id="erase" type="button" class="danger">Erase everything</button>
+    </div>
+  </dialog>
+  <dialog id="chat" aria-labelledby="chat-title">
+    <h1 id="chat-title">Chat</h1>
+    <form id="chat-join">
+      <label>Your name <input id="chat-name" required maxlength="32" autocomplete="nickname"></label>
+      <label>Room code <input id="chat-code" required minlength="8" maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p>Only people with the same code meet. Public relay servers introduce you to each other; messages and files then
+        go directly between browsers. The relays and the other people can see your IP address. Names are not checked.</p>
+      <div class="actions"><button type="submit">Join</button><button type="button" class="chat-close">Close</button></div>
+    </form>
+    <div id="chat-room" hidden>
+      <p>Online: <span id="chat-people" role="status"></span></p>
+      <ul id="chat-log" aria-live="polite"></ul>
+      <form id="chat-send">
+        <input id="chat-text" aria-label="Message" maxlength="4000" autocomplete="off">
+        <button type="submit">Send</button>
+      </form>
+      <div class="actions">
+        <button id="chat-file" type="button">Send a file</button>
+        <button id="chat-invite" type="button">Copy invite link</button>
+        <button id="chat-leave" type="button">Leave</button>
+        <button type="button" class="chat-close">Close</button>
+      </div>
     </div>
   </dialog>
   <noscript>OS Browser needs JavaScript.</noscript>

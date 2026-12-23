@@ -115,7 +115,12 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
     await page.getByRole("button", { name: "Terminal" }).click();
     await expect(page.locator(".xterm-rows")).toContainText("lost on reload", { timeout: 90_000 });
     await expect(page.locator("#files-button")).toBeEnabled();
+    expect(errors).toEqual([]);
+    // The reload cancels downloads, which some browsers report. Other script errors still count.
+    const crashes = [];
+    page.on("pageerror", error => error.message.includes("due to access control checks")
+        || crashes.push(error.message));
     await page.reload();
     await expect(page.locator(".xterm-rows")).toContainText("lost on reload", { timeout: 90_000 });
-    expect(errors).toEqual([]);
+    expect(crashes).toEqual([]);
 });
