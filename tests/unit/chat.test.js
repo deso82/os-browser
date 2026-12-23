@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clean, cleanFileName, cleanName, localRelay, newRoomCode, roomFromHash } from "../../src/chat/room.js";
+import { clean, cleanFileName, cleanName, localRelay, newRoomCode, normalCode, roomFromHash } from "../../src/chat/room.js";
 
 test("room codes are long, random and accepted from a link", () => {
     const code = newRoomCode();
     assert.match(code, /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
     assert.notEqual(code, newRoomCode());
     assert.equal(roomFromHash(`#room=${code}`), code);
+    assert.equal(normalCode(" ABCD-efgh 2345 "), "abcd-efgh2345");
     for (const hash of ["", "#room=short", "#room=<script>alert(1)</script>"]) assert.equal(roomFromHash(hash), "");
 });
 
