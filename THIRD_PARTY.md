@@ -13,4 +13,7 @@ The MIT licence in `LICENSE` covers this project's own code only.
 The licence texts are next to the files. `relay/` installs [wisp-python](https://pypi.org/project/wisp-python/) on your
 host; it is not part of this repository or the site.
 
+The Debian packages are distributed unchanged under their own licences; this project's MIT licence does not apply to
+them.
+
 `image/build.sh` rebuilds the Debian image. This project is based on Debian and is not affiliated with the Debian project.

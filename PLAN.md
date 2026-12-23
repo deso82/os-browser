@@ -387,8 +387,7 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - The page links the licences and the Debian source versions. GPL-3.0 and the addon-fit licence were added.
 - Not done: screen-reader mode, keeping the terminal above the on-screen keyboard, pausing a hidden machine,
   offering the terminal after running out of memory, and a monthly image rebuild (raise `DEBIAN_SNAPSHOT` by hand).
-- Open before 1.0: [device checks](docs/devices.md) on real hardware, and the owner's decision that linking
-  `snapshot.debian.org` meets the GPL source obligation.
+- Open before 1.0: [device checks](docs/devices.md) on real hardware.
 
 Order matters: M1 is the main go/no-go gate. If Debian standard is too large or slow, trim packages before building more UI.
 
@@ -410,12 +409,12 @@ Order matters: M1 is the main go/no-go gate. If Debian standard is too large or 
 
 - The repository will be public.
 - Project code is MIT licensed.
+- Debian's packages keep their own licences; their source is offered by linking Debian's `snapshot.debian.org`.
 - Console first; the desktop (IceWM) follows at M4.
 - The user chooses between terminal and desktop.
 
 **Open**
 
-- Is linking `snapshot.debian.org` enough for the GPL source obligation? (needed before 1.0)
 
 **Owner setup before M1 goes live**
 
