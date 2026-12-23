@@ -1,1 +1,1 @@
-export { joinRoom } from "trystero";
+export { getRelaySockets, joinRoom } from "trystero";

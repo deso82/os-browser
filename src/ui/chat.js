@@ -1,6 +1,6 @@
 // The chat window: join a room, then exchange messages and files.
 
-import { cleanName, enterRoom, localRelay, MAX_FILE_BYTES, newRoomCode, roomFromHash } from "../chat/room.js";
+import { cleanName, enterRoom, localRelay, MAX_FILE_BYTES, newRoomCode, normalCode, roomFromHash } from "../chat/room.js";
 import { chooseFiles, download, formatSize } from "./files.js";
 
 const NAME_KEY = "os-browser-name";
@@ -65,6 +65,14 @@ export function createChat({ saveToDebian, onOpen, onClose }) {
     const events = {
         people: names => element("chat-people").textContent = names.join(", ") || "nobody else yet",
         text: (who, text) => addLine(who, text),
+        relays(connected, total) {
+            element("chat-relays").textContent = connected
+                ? `Connected to ${connected} of ${total} relays.`
+                : "No relay answers yet. A firewall or the network may block them.";
+        },
+        problem: unreachable => element("chat-problem").textContent = unreachable
+            ? "Someone is in this room, but your networks do not allow a direct connection. Try both devices on the same Wi-Fi, without a VPN."
+            : "",
         // Nothing is stored before the user asks for it.
         file: (who, name, data) => addLine(who, `${name} (${formatSize(data.length)}) `,
             action("Download", () => download(data, name)),
@@ -86,7 +94,7 @@ export function createChat({ saveToDebian, onOpen, onClose }) {
     join.addEventListener("submit", event => {
         event.preventDefault();
         const name = cleanName(nameInput.value);
-        const code = codeInput.value.trim();
+        const code = codeInput.value = normalCode(codeInput.value);
         try {
             localStorage.setItem(NAME_KEY, name);
         } catch { /* The name is then asked again next time. */ }
@@ -99,6 +107,7 @@ export function createChat({ saveToDebian, onOpen, onClose }) {
         }
         log.replaceChildren();
         events.people([]);
+        events.problem(false);
         show(true);
         textInput.focus();
     });

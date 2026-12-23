@@ -45,7 +45,7 @@ await save("trystero/LICENSE.noble-secp256k1", await readFile(new URL("node_modu
 const TYPES = {
     "v86/libv86.d.mts": 'export { V86 } from "v86";\n',
     "xterm/xterm.d.mts": 'export { Terminal } from "@xterm/xterm";\n',
-    "trystero/trystero.d.mts": 'export { joinRoom } from "trystero";\n',
+    "trystero/trystero.d.mts": 'export { getRelaySockets, joinRoom } from "trystero";\n',
     "xterm/addon-fit.d.mts": 'export { FitAddon } from "@xterm/addon-fit";\n',
 };
 for (const [name, text] of Object.entries(TYPES)) await save(name, text);

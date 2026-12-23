@@ -52,10 +52,13 @@ test("two people with the same code exchange messages and files", async ({ brows
     await other.goto(`${new URL(PAGE, page.url())}#room=${code}`);
     await expect(other.locator("#chat-code")).toHaveValue(code);
     expect(other.url()).not.toContain(code);
+    // Capitals and spaces in a typed code do not matter.
+    await other.locator("#chat-code").fill(` ${code.toUpperCase()} `);
     await join(other, "Bob <b>");
 
     await expect(page.locator("#chat-people")).toHaveText("Bob <b>");
     await expect(other.locator("#chat-people")).toHaveText("Ada");
+    await expect(other.locator("#chat-relays")).toHaveText("Connected to 1 of 1 relays.");
 
     await page.locator("#chat-text").fill("hello <img src=x>");
     await page.locator("#chat-text").press("Enter");

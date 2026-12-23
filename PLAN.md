@@ -368,6 +368,7 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - Rooms, not a public list: only people with the same code meet. The code is in the invite link's fragment, which is not sent to the server, and also encrypts what the relays see.
 - [Trystero](https://github.com/dmotz/trystero) over public Nostr relays finds the peers; text and files go over WebRTC data channels. No accounts; names are free text.
 - A received file is kept in memory until the user chooses **Download** or **Save in Debian**. Limit 50 MB.
+- A fixed list of 13 relays (`RELAYS` in `src/chat/room.js`); the library's own choice was five little-known ones. The window shows how many answer, and says when someone cannot be reached directly.
 - No TURN server: two browsers behind strict NATs cannot connect.
 - Tests use a small relay (`scripts/relay.mjs`); the address can only be overridden with one on `localhost`.
 
