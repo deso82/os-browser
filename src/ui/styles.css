@@ -73,6 +73,8 @@ dialog p { margin: 6px 0; overflow-wrap: anywhere; }
 dialog .actions { margin-top: 8px; }
 #files .danger { background: #7a2323; }
 #mode button { display: block; width: 100%; margin-top: 12px; padding: 12px; text-align: left; line-height: 1.4; }
+#mode fieldset { border: 1px solid #555; border-radius: 6px; }
+#mode fieldset label { display: block; padding: 6px 0; }
 #mode button b { display: block; font-size: 16px; }
 #mode button small { display: block; color: #999; }
 #chat label, #network label { display: block; margin-bottom: 8px; }

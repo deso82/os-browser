@@ -1,0 +1,15 @@
+prog "Geany" /usr/share/icons/hicolor/48x48/apps/geany.png geany
+prog "Files" /usr/share/icons/Adwaita/24x24/legacy/system-file-manager.png pcmanfm
+prog "Terminal" /usr/share/icons/Adwaita/24x24/legacy/utilities-terminal.png xterm
+prog "Text editor" /usr/share/icons/Adwaita/24x24/legacy/accessories-text-editor.png mousepad
+separator
+menuprog "All programs" folder icewm-menu-fdo
+menu "Keyboard layout" folder {
+    prog "English (US)" - setxkbmap us
+    prog "English (UK)" - setxkbmap gb
+    prog "Français" - setxkbmap fr
+    prog "Deutsch" - setxkbmap de
+    prog "Italiano" - setxkbmap it
+    prog "Español" - setxkbmap es
+    prog "Português" - setxkbmap pt
+}

@@ -31,9 +31,15 @@
   <div id="keys" role="toolbar" aria-label="Terminal keys"></div>
   <dialog id="mode" aria-labelledby="mode-title">
     <h1 id="mode-title">What do you want to start?</h1>
+    <fieldset>
+      <legend>Edition</legend>
+      <label><input type="radio" name="edition" value="standard" checked> <b>Standard</b> Debian with basic tools</label>
+      <label><input type="radio" name="edition" value="dev"> <b>Developer</b> more languages, debuggers and an editor</label>
+      <label><input type="radio" name="edition" value="kids"> <b>Kids</b> drawing, maths, typing and games; no chat or network</label>
+    </fieldset>
     <button type="button" value="terminal"><b>Terminal</b>Command line. Starts fastest, best on phones. <small></small></button>
     <button type="button" value="desktop"><b>Desktop</b>Windows and a mouse pointer. Slower, best on larger screens. <small></small></button>
-    <p>You can switch later. Your files are the same in both.</p>
+    <p>You can switch later. Terminal and desktop, Standard and Developer show the same files; Kids has its own.</p>
   </dialog>
   <dialog id="files" aria-labelledby="files-title">
     <h1 id="files-title">Files</h1>
@@ -50,6 +56,7 @@
     <div class="actions">
       <button id="backup-export" type="button">Export backup</button>
       <button id="backup-import" type="button">Import backup</button>
+      <button id="edition" type="button">Change edition</button>
       <button id="erase" type="button" class="danger">Erase everything</button>
     </div>
     <p><small>Based on Debian; not affiliated with the Debian project.

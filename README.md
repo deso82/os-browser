@@ -5,6 +5,11 @@ A Debian system that runs entirely in a browser tab: <https://deso82.github.io/o
 **Status: beta.** It becomes 1.0 once the [device checks](docs/devices.md) pass. The page restores a snapshot of a booted Debian 12 (i386, standard system), so it is ready within
 seconds. Add `?boot` to the address to watch a real boot instead.
 
+- **Three editions,** chosen on the first visit; **Files → Change edition** asks again:
+  - **Standard:** Debian with basic tools.
+  - **Developer:** adds Node.js, npm, PHP, Ruby, Lua, SQLite, pip, debuggers, build tools, Git tools and the Geany editor.
+  - **Kids:** Tux Paint, TuxMath, Tux Typing, chess, memory, puzzles and Python's turtle, without sound. It has its own
+    home folder and no chat or network. It is not a lock: anyone can change the edition.
 - **Terminal or desktop:** you choose on the first visit, and the button at the top switches (this restarts the machine).
   The desktop is IceWM with a file manager, a text editor and a terminal. The first start of a program takes some seconds.
 - **Touch:** tap is a click, long press a right click, two fingers scroll. The bar below has a keyboard button.
@@ -43,6 +48,7 @@ sudo apt-get install mmdebstrap debian-archive-keyring zstd
 sudo image/build.sh          # x86-64 Linux, about 5 minutes
 sudo chown -R "$USER" debian
 node image/make-state.mjs    # boots it once and saves the snapshot, about 2 minutes
+# The other editions, after the standard one: the same two scripts with "dev" or "kids"
 ```
 
 ```sh
@@ -57,7 +63,7 @@ npm run test:e2e    # needs: npx playwright install
 |------|-----|
 | Update v86 or xterm.js | Change `package.json`, then `npm run vendor` |
 | Debian security updates | Raise `DEBIAN_SNAPSHOT` in `image/versions.env` |
-| Add packages | Edit `image/packages/*.list` |
+| Add packages | Edit `image/packages/*.list`. The site must stay below 900 MB. |
 
 Rebuild the snapshot after changing v86, `src/config.js` or the image.
 
