@@ -9,6 +9,8 @@ automake
 libtool
 pkg-config
 nasm
+rustc
+cargo
 nodejs
 npm
 php-cli
