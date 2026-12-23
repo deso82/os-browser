@@ -1,4 +1,5 @@
 prog "Geany" /usr/share/icons/hicolor/48x48/apps/geany.png geany
+prog "micro (terminal editor)" - xterm -T micro -e micro
 prog "Files" /usr/share/icons/Adwaita/24x24/legacy/system-file-manager.png pcmanfm
 prog "Terminal" /usr/share/icons/Adwaita/24x24/legacy/utilities-terminal.png xterm
 prog "Text editor" /usr/share/icons/Adwaita/24x24/legacy/accessories-text-editor.png mousepad

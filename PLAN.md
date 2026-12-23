@@ -392,9 +392,9 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 **Editions as built** (Standard, Developer, Kids)
 
 - Each is an image with its own index, snapshots and `sources` list. `files/` is named by content, so shared files are stored once.
-- Pages allows 1 GB. Left out for size: Java, Go, Rust, Clang, GCompris, SuperTux and Tux Paint's stamps.
+- Pages allows 1 GB. Left out for size: Java, Go, Clang, GCompris, SuperTux and Tux Paint's stamps.
 - Switching the edition replaces the files kept for offline use.
-- 64-bit is not possible: v86 has no 64-bit extensions.
+- 64-bit is not possible: v86 has no 64-bit extensions. This also rules out VS Code and VSCodium.
 
 Order matters: M1 is the main go/no-go gate. If Debian standard is too large or slow, trim packages before building more UI.
 

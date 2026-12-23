@@ -26,3 +26,8 @@ tig
 gitk
 vim
 geany
+geany-plugin-treebrowser
+geany-plugin-projectorganizer
+geany-plugin-git-changebar
+geany-plugin-addons
+micro
