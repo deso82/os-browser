@@ -2,6 +2,7 @@
 // as is, so these files are committed. CI checks that they match package.json.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { build } from "esbuild";
 
 // SeaBIOS is not part of the v86 npm package.
 const BIOS_URL = "https://raw.githubusercontent.com/copy/v86/3d290f2fcdde31e41a70374fc87fc6ba19bc6849/";
@@ -34,10 +35,17 @@ for (const [name, source] of Object.entries(FROM_NPM)) {
     await save(name, data);
 }
 
+// Trystero is many modules; the page gets them as one file.
+const bundle = await build({ entryPoints: ["trystero"], bundle: true, format: "esm", platform: "browser", minify: true, write: false });
+await save("trystero/trystero.mjs", bundle.outputFiles[0].contents);
+await save("trystero/LICENSE", await readFile(new URL("node_modules/trystero/LICENSE", root)));
+await save("trystero/LICENSE.noble-secp256k1", await readFile(new URL("node_modules/@noble/secp256k1/LICENSE", root)));
+
 // Lets the type checker use the npm types for the vendored modules.
 const TYPES = {
     "v86/libv86.d.mts": 'export { V86 } from "v86";\n',
     "xterm/xterm.d.mts": 'export { Terminal } from "@xterm/xterm";\n',
+    "trystero/trystero.d.mts": 'export { joinRoom } from "trystero";\n',
     "xterm/addon-fit.d.mts": 'export { FitAddon } from "@xterm/addon-fit";\n',
 };
 for (const [name, text] of Object.entries(TYPES)) await save(name, text);

@@ -11,6 +11,10 @@ seconds. Add `?boot` to the address to watch a real boot instead.
 - **Copy and paste** between your device and Debian: the **Copy** and **Paste** buttons, or the usual shortcuts.
   In a terminal, Ctrl+C copies only selected text and otherwise stops the program.
 
+- **Chat:** pick a name, then share a room code or invite link. People in the same room exchange messages and files
+  (up to 50 MB) while both are online. Public [Nostr](https://nostr.com) relays introduce the browsers; the content then
+  goes directly between them (WebRTC). Relays and the people in the room can see your IP address, names are not checked,
+  and nothing is kept after you leave. Some strict networks block direct connections.
 - **Your home folder is kept** in this browser, on this device. Everything else, such as installed packages, is lost on reload.
 - **Files** (top right) uploads, downloads, and exports or imports a backup. Browsers may delete stored data, so keep a backup.
 - **Offline:** the page starts without a network after one visit. Basic commands work offline, and so do

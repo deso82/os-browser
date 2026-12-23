@@ -40,7 +40,8 @@ test("the home folder moves to another machine", { timeout: 300_000 }, async t =
     // Nothing is left behind.
     assert.equal(await first.run("sudo ls /var/lib/os-browser | grep -v discard"), "");
     // Settled after two seconds, then stable.
-    await first.run("sleep 3");
+    // Not "sleep" in the guest: the shell writes its history after that, which is a change.
+    await new Promise(resolve => setTimeout(resolve, 3_500));
     const settled = await first.request("home_token");
     assert.equal(await first.request("home_token"), settled);
 

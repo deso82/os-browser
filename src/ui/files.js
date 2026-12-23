@@ -17,7 +17,7 @@ export function formatSize(bytes) {
 }
 
 /** @param {Uint8Array} data @param {string} name */
-function download(data, name) {
+export function download(data, name) {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([/** @type {Uint8Array<ArrayBuffer>} */ (data)]));
     link.download = name;
@@ -26,7 +26,7 @@ function download(data, name) {
 }
 
 /** @param {boolean} multiple @returns {Promise<File[]>} */
-function chooseFiles(multiple) {
+export function chooseFiles(multiple) {
     return new Promise(resolve => {
         const input = document.createElement("input");
         input.type = "file";

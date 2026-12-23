@@ -2,7 +2,7 @@
 
 A real Debian system running entirely inside a browser tab, on desktop, tablet or phone. It is served as static files from GitHub Pages, with no backend.
 
-Status: **M0 to M4 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
+Status: **M0 to M4 and M7 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
 
 ---
 
@@ -363,12 +363,13 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
   key press sets up X's keyboard and takes seconds, so the snapshot already includes one.
 - A first program start takes some seconds (`xterm` with a bitmap font is about 6 s). Running programs before the snapshot would double its size, so it is not done.
 
-**M7 (requested, not designed)**
+**M7 as built** (before M5 and M6)
 
-- No accounts: a user only picks a name. Users who are online exchange text messages and files.
-- GitHub Pages cannot connect two browsers by itself. Open choice: **WebRTC** with a public or self-hosted signalling
-  service (data goes directly between browsers), or a **hosted backend** (also allows offline delivery, but costs and stores data).
-- Names are not verified, so the UI must not present them as identities.
+- Rooms, not a public list: only people with the same code meet. The code is in the invite link's fragment, which is not sent to the server, and also encrypts what the relays see.
+- [Trystero](https://github.com/dmotz/trystero) over public Nostr relays finds the peers; text and files go over WebRTC data channels. No accounts; names are free text.
+- A received file is kept in memory until the user chooses **Download** or **Save in Debian**. Limit 50 MB.
+- No TURN server: two browsers behind strict NATs cannot connect.
+- Tests use a small relay (`scripts/relay.mjs`); the address can only be overridden with one on `localhost`.
 
 Order matters: M1 is the main go/no-go gate. If Debian standard is too large or slow, trim packages before building more UI.
 

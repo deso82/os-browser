@@ -2,6 +2,7 @@ import { PROMPT } from "./config.js";
 import { enableOffline } from "./offline.js";
 import { createAutosave } from "./storage/autosave.js";
 import { claimSaving, eraseHomes, loadHomes, saveHome } from "./storage/homes.js";
+import { createChat } from "./ui/chat.js";
 import {
     createClipboardButtons, desktopClipboard, handleDesktopKeys, handleTerminalKeys, terminalClipboard,
 } from "./ui/clipboard.js";
@@ -330,6 +331,19 @@ async function main() {
         files.open();
     });
     filesButton.disabled = false;
+
+    createChat({
+        saveToDebian: async (name, data) => {
+            const path = await running.writeFile(data);
+            return running.request("receive", { path, folder: "", name });
+        },
+        onOpen: () => running.setKeyboard(false),
+        onClose: () => {
+            running.setKeyboard(true);
+            focus();
+        },
+    });
+    /** @type {HTMLButtonElement} */ (element("chat-button")).disabled = false;
 
     const modeButton = /** @type {HTMLButtonElement} */ (element("mode-button"));
     modeButton.textContent = screen ? "Terminal" : "Desktop";
