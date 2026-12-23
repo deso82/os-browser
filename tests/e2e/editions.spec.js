@@ -5,6 +5,12 @@ const expect = impatient.configure({ timeout: 60_000 });
 
 const filesReady = page => expect(page.locator("#files-button")).toBeEnabled();
 
+/** Waits until the terminal accepts input: a prompt may be there before, and what is typed then is lost. */
+async function terminalReady(page) {
+    await filesReady(page);
+    await expect(page.locator(".xterm-rows")).toHaveText(/lost on reload\.\s*user@os-browser:~\$/);
+}
+
 async function makeFolder(page, name) {
     await page.locator("#files-button").click();
     const dialog = page.locator("#files");
@@ -21,7 +27,7 @@ test("the developer edition has more tools @editions", async ({ page }) => {
     await expect(choice.getByRole("button", { name: "Terminal" })).toContainText("Downloads about");
     await choice.getByRole("button", { name: "Terminal" }).click();
     const screen = page.locator(".xterm-rows");
-    await expect(screen).toContainText("user@os-browser:~$");
+    await terminalReady(page);
     await page.locator(".xterm-screen").click();
     await page.keyboard.type("node -p '6*7+\"n\"'; php -r 'echo 6*8, \"p\\n\";'; ruby -e 'puts \"#{6*9}r\"'\n");
     for (const result of ["42n", "48p", "54r"]) await expect(screen).toContainText(result);
@@ -63,7 +69,7 @@ test("tools can be removed and brought back @editions", async ({ page }) => {
         const loaded = page.waitForEvent("load");
         await dialog.getByRole("button", { name: "Apply" }).click();
         await loaded;
-        await filesReady(page);
+        await terminalReady(page);
         await page.locator(".xterm-screen").click();
         await page.keyboard.type("lua5.4 -e 'print(6*7 .. \"n\")'; sqlite3 --version >/dev/null && echo sql$((1+1))\n");
         await expect(screen).toContainText("sql2");
