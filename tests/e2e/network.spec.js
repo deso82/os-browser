@@ -3,27 +3,29 @@ import { expect as impatient, test } from "@playwright/test";
 const expect = impatient.configure({ timeout: 60_000 });
 const PROMPT = "user@os-browser:~$";
 
-/** Answers a DNS query: every name has the same test address. @param {Buffer} query */
-function answer(query) {
-    let end = 12;
-    while (query[end]) end += query[end] + 1;
-    end += 5; // the last label, the type and the class
-    const address = query.readUInt16BE(end - 4) === 1; // an IPv4 address is asked for
-    const reply = Buffer.from(query.subarray(0, end));
-    reply.writeUInt16BE(0x8180, 2);
-    reply.writeUInt16BE(address ? 1 : 0, 6);
-    reply.writeUInt32BE(0, 8);
-    const record = Buffer.from([0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 192, 0, 2, 1]);
-    return address ? Buffer.concat([reply, record]) : reply;
+/**
+ * Stands in for the public name server: every name has the same test address. Done inside the
+ * page, because Playwright's request interception stops the page from loading in WebKit.
+ */
+function answerNameLookups() {
+    const real = window.fetch;
+    window.fetch = async (input, init) => {
+        if (input !== "https://cloudflare-dns.com/dns-query") return real(input, init);
+        const query = /** @type {Uint8Array} */ (init?.body);
+        let end = 12;
+        while (query[end]) end += query[end] + 1;
+        end += 5; // the last label, the type and the class
+        const address = query[end - 3] === 1; // an IPv4 address is asked for
+        const record = address ? [0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 192, 0, 2, 1] : [];
+        const reply = new Uint8Array([...query.subarray(0, end), ...record]);
+        reply.set([0x81, 0x80], 2);
+        reply.set([0, address ? 1 : 0, 0, 0, 0, 0], 6);
+        return new Response(reply);
+    };
 }
 
 test("reaches a server through the relay the user enters", async ({ page }) => {
-    // Stands in for the public name server.
-    await page.route("https://cloudflare-dns.com/dns-query", route => route.fulfill({
-        contentType: "application/dns-message",
-        headers: { "access-control-allow-origin": "*" },
-        body: answer(route.request().postDataBuffer() ?? Buffer.alloc(0)),
-    }));
+    await page.addInitScript(answerNameLookups);
     page.on("dialog", dialog => void dialog.accept());
     await page.goto("./?mode=terminal");
     const screen = page.locator(".xterm-rows");
