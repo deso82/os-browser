@@ -372,6 +372,7 @@ async function main() {
         },
         async restart() {
             await autosave?.save();
+            rememberMode(screen ? "desktop" : "terminal");
             location.replace(location.pathname);
         },
     });
