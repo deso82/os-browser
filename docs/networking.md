@@ -32,7 +32,7 @@ Create a **Web Service** from this repository:
 |---|---|
 | Root Directory | `relay` |
 | Build Command | `pip install -r requirements.txt` |
-| Start Command | `python3 -m wisp.server --host 0.0.0.0 --port $PORT` |
+| Start Command | `python3 start.py` |
 | Instance Type | Free |
 
 Enter `wss://<your-service>.onrender.com/` under **Net**. A free service sleeps after 15 idle minutes and takes about a
