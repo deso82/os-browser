@@ -28,7 +28,9 @@ test("starts from the snapshot and runs commands", async ({ page, isMobile }) =>
 
     const keys = page.locator("#keys");
     if (isMobile) {
-        await type(page, "cat\n");
+        // Ctrl+C before the program has started would miss it.
+        await type(page, "sh -c 'echo star''ted; exec cat'\n");
+        await expect(screen).toContainText("started");
         await keys.getByRole("button", { name: "Ctrl" }).click();
         await page.keyboard.type("c");
         await expect(screen).toContainText("^C");
@@ -41,11 +43,14 @@ test("starts from the snapshot and runs commands", async ({ page, isMobile }) =>
     }
 
     await page.setViewportSize({ width: 360, height: 500 });
-    await type(page, "clear; echo \"size=$(stty size | tr ' ' x).\"\n");
-    await expect(screen).toContainText(/size=\d+x\d+\./);
-    const [, rows, cols] = (await screen.innerText()).match(/size=(\d+)x(\d+)\./);
-    expect(Number(rows)).toBe(await screen.locator("> div").count());
-    expect(Number(cols)).toBeLessThan(50);
+    // The new size takes a moment to reach the guest.
+    await expect(async () => {
+        await type(page, "clear; echo \"size=$(stty size | tr ' ' x).\"\n");
+        await expect(screen).toContainText(/size=\d+x\d+\./, { timeout: 5_000 });
+        const [, rows, cols] = (await screen.innerText()).match(/size=(\d+)x(\d+)\./);
+        expect(Number(rows)).toBe(await screen.locator("> div").count());
+        expect(Number(cols)).toBeLessThan(50);
+    }).toPass({ timeout: 30_000 });
     expect(errors).toEqual([]);
 });
 
