@@ -2,6 +2,8 @@
 export const GUEST = {
     // A snapshot only fits the memory size, kernel and v86 version it was made with.
     memoryMB: 256,
+    // The emulated NE2000 can stop sending ("transmit queue timed out"), so the card is virtio.
+    networkCard: /** @type {"virtio"} */ ("virtio"),
     cmdline: [
         "rw root=host9p init=/bin/systemd console=ttyS0 loglevel=3",
         "8250.nr_uarts=2 systemd.status_unit_format=description",
