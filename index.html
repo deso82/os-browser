@@ -15,11 +15,24 @@
 <body>
   <header id="bar">
     <span id="save-state" role="status"></span>
-    <button id="files-button" type="button" disabled>Files</button>
+    <span class="actions">
+      <button id="copy-button" type="button" disabled>Copy</button>
+      <button id="paste-button" type="button" disabled>Paste</button>
+      <button id="mode-button" type="button" disabled hidden></button>
+      <button id="files-button" type="button" disabled>Files</button>
+    </span>
   </header>
   <p id="status" role="status">Loading…</p>
   <main id="terminal"></main>
+  <main id="desktop" hidden><div id="screen"><div></div><canvas></canvas></div></main>
+  <p id="notice" role="status" hidden></p>
   <div id="keys" role="toolbar" aria-label="Terminal keys"></div>
+  <dialog id="mode" aria-labelledby="mode-title">
+    <h1 id="mode-title">What do you want to start?</h1>
+    <button type="button" value="terminal"><b>Terminal</b>Command line. Starts fastest, best on phones. <small></small></button>
+    <button type="button" value="desktop"><b>Desktop</b>Windows and a mouse pointer. Slower, best on larger screens. <small></small></button>
+    <p>You can switch later. Your files are the same in both.</p>
+  </dialog>
   <dialog id="files" aria-labelledby="files-title">
     <h1 id="files-title">Files</h1>
     <p id="files-path"></p>

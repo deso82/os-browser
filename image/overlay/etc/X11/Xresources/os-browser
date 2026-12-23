@@ -1,0 +1,9 @@
+! A bitmap font: xterm starts twice as fast as with anti-aliased text.
+XTerm*VT100.font: -misc-fixed-medium-r-normal--18-120-100-100-c-90-iso10646-1
+XTerm*VT100.utf8Fonts.font: -misc-fixed-medium-r-normal--18-120-100-100-c-90-iso10646-1
+XTerm*renderFont: false
+XTerm*background: black
+XTerm*foreground: gray90
+XTerm*scrollBar: false
+! Selected text can be pasted with the usual shortcuts.
+XTerm*selectToClipboard: true

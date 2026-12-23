@@ -9,8 +9,8 @@ import { exportHome } from "../../src/storage/autosave.js";
 import { setupArgs } from "../../src/vm/control.js";
 
 async function restore(t) {
-    const { state } = JSON.parse(await readFile(path(GUEST.manifest), "utf8"));
-    const guest = startNodeGuest(state);
+    const { states } = JSON.parse(await readFile(path(GUEST.manifest), "utf8"));
+    const guest = startNodeGuest(states.terminal.path);
     t.after(() => guest.emulator.destroy());
     await guest.started;
     await guest.request("setup", setupArgs({ cols: 90, rows: 33 }));

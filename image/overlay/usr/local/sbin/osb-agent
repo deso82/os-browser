@@ -226,12 +226,82 @@ def warm_up():
         start_new_session=True)
 
 
+def start_desktop():
+    """Starts X and IceWM, and waits until they are ready."""
+    subprocess.run(["systemctl", "start", "osb-desktop"], check=True)
+    deadline = time.monotonic() + 300
+    while not os.path.exists("/tmp/desktop-ready"):
+        if time.monotonic() > deadline:
+            raise TimeoutError("the desktop did not start")
+        time.sleep(0.5)
+
+
+def x(*command):
+    """Runs an X client and returns its output."""
+    result = subprocess.run(command, env={**os.environ, "DISPLAY": ":0"}, capture_output=True, text=True, timeout=30)
+    if result.returncode:
+        raise RuntimeError(result.stderr.strip()[-300:])
+    return result.stdout
+
+
+def resize_desktop(width, height):
+    """Gives the screen any size; the width must be a multiple of 8."""
+    mode = f"{int(width)}x{int(height)}"
+    screens = x("xrandr")
+    output = next(line.split()[0] for line in screens.splitlines() if " connected" in line)
+    if f"   {mode} " not in screens:
+        # The timing does not matter without a real monitor, but it must be plausible.
+        columns = [width, width + 24, width + 56, width + 80]
+        rows = [height, height + 3, height + 7, height + 20]
+        clock = columns[-1] * rows[-1] * 60 / 1e6
+        x("xrandr", "--newmode", mode, f"{clock:.2f}", *map(str, columns + rows))
+        x("xrandr", "--addmode", output, mode)
+    x("xrandr", "--output", output, "--mode", mode)
+    # The emulator only shows what is drawn after the change.
+    x("xrefresh")
+
+
+def keyboard_layout(layout):
+    """Sets the layout of a real keyboard, for example "it"."""
+    x("setxkbmap", layout)
+
+
+def set_clipboard(path):
+    """Makes the text in a file available for pasting, by keyboard or middle click."""
+    try:
+        for selection in ("clipboard", "primary"):
+            # xclip stays in the background to answer other programs, so its output must not be waited for.
+            subprocess.run(["xclip", "-in", "-selection", selection, path], env={**os.environ, "DISPLAY": ":0"},
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=30)
+    finally:
+        discard(path)
+
+
+def get_clipboard(selections):
+    """Writes the first of the selections that has text to a file. Returns its path, or None."""
+    for selection in selections:
+        result = subprocess.run(["xclip", "-out", "-selection", selection, "-target", "UTF8_STRING"],
+                                env={**os.environ, "DISPLAY": ":0"}, capture_output=True, timeout=10)
+        if result.returncode == 0 and result.stdout:
+            path = f"{EXCHANGE}/clipboard-{uuid.uuid4().hex}"
+            with open(path, "wb") as file:
+                file.write(result.stdout)
+            sync_file(path)
+            return path
+    return None
+
+
 COMMANDS = {
     "ping": lambda: None,
     "resize": resize,
     "setup": setup,
     "shrink": shrink,
     "warm_up": warm_up,
+    "start_desktop": start_desktop,
+    "resize_desktop": resize_desktop,
+    "keyboard_layout": keyboard_layout,
+    "set_clipboard": set_clipboard,
+    "get_clipboard": get_clipboard,
     "home_token": home_token,
     "export_home": export_home,
     "import_home": import_home,

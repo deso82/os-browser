@@ -2,7 +2,12 @@ import { PROMPT } from "./config.js";
 import { enableOffline } from "./offline.js";
 import { createAutosave } from "./storage/autosave.js";
 import { claimSaving, eraseHomes, loadHomes, saveHome } from "./storage/homes.js";
+import {
+    createClipboardButtons, desktopClipboard, handleDesktopKeys, handleTerminalKeys, terminalClipboard,
+} from "./ui/clipboard.js";
 import { createFiles } from "./ui/files.js";
+import { askMode, knownMode, rememberMode } from "./ui/mode.js";
+import { createScreen } from "./ui/screen.js";
 import { createTerminal } from "./ui/terminal.js";
 import { createTouchbar } from "./ui/touchbar.js";
 import { setupArgs } from "./vm/control.js";
@@ -49,16 +54,18 @@ function createWriter(terminal) {
 /**
  * Restores the snapshot. Rejects if that does not work.
  * @param {Terminal} terminal
+ * @param {string} state path of the snapshot
+ * @param {HTMLElement} [screen]
  * @returns {Promise<Guest>}
  */
-async function restore(terminal) {
-    const { state } = await loadManifest(asset);
+async function restore(terminal, state, screen) {
     /** @type {(error: Error) => void} */
     let fail = () => {};
     const failure = new Promise((_, reject) => fail = reject);
     let running = false;
     const guest = startGuest({
         state,
+        screen,
         onOutput: createWriter(terminal),
         onProgress: (loaded, total) => running || showProgress(loaded, total),
         onError: message => running ? showStatus(message) : fail(new Error(message)),
@@ -78,15 +85,17 @@ async function restore(terminal) {
 /**
  * Boots Debian from the start. Slow, but needs no snapshot.
  * @param {Terminal} terminal
+ * @param {HTMLElement} [screen]
  * @returns {Promise<Guest>}
  */
-function boot(terminal) {
+function boot(terminal, screen) {
     return new Promise(resolve => {
         const write = createWriter(terminal);
         let output = "";
         let booted = false;
         let failed = false;
         const guest = startGuest({
+            screen,
             onOutput(byte) {
                 write(byte);
                 if (booted) return;
@@ -111,6 +120,17 @@ function boot(terminal) {
 function showSaveState(text, problem = false) {
     element("save-state").textContent = text;
     element("save-state").classList.toggle("problem", problem);
+}
+
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let noticeTimer;
+
+/** @param {string} text shown for a moment */
+function notify(text) {
+    clearTimeout(noticeTimer);
+    element("notice").textContent = text;
+    element("notice").hidden = false;
+    noticeTimer = setTimeout(() => element("notice").hidden = true, 2_500);
 }
 
 /** @param {Guest} guest @param {Uint8Array} data */
@@ -173,6 +193,51 @@ async function eraseEverything() {
     location.reload();
 }
 
+/**
+ * Connects the terminal with the guest.
+ * @param {Guest} guest
+ * @param {Terminal} terminal
+ * @param {boolean} fromSnapshot
+ * @returns {() => void} puts the focus there
+ */
+function showTerminal(guest, terminal, fromSnapshot) {
+    // Setting the size made the shell print its prompt; replace that line.
+    if (fromSnapshot) terminal.write("\r\x1b[K" + WELCOME);
+    guest.send("\n"); // Prints the prompt, with the settings of the restored home folder.
+
+    const applyCtrl = createTouchbar(element("keys"), terminal, guest.send);
+    terminal.onData(text => guest.send(applyCtrl(text)));
+    const resize = () => guest.request("resize", { cols: terminal.cols, rows: terminal.rows })
+        .catch(error => console.warn(error));
+    terminal.onResize(resize);
+    resize(); // The size may have changed during the start.
+    return () => terminal.focus();
+}
+
+/**
+ * Shows the desktop.
+ * @param {Guest} guest
+ * @param {HTMLElement} screen
+ * @param {boolean} start false if the snapshot contains the running desktop
+ * @returns {Promise<() => void>} puts the focus there
+ */
+async function showDesktop(guest, screen, start) {
+    if (start) {
+        showStatus("Starting the desktop…");
+        await guest.request("start_desktop", {}, 5 * 60_000);
+        guest.sendCodes([0x2a, 0xaa]); // As in image/make-state.mjs.
+    }
+    element("terminal").hidden = true;
+    element("desktop").hidden = false;
+    showStatus("");
+    const { resize } = createScreen({ guest, screen, area: element("desktop"), bar: element("keys") });
+    await resize();
+    // The desktop takes the keys from the whole page, as long as no button has the focus.
+    const focus = () => /** @type {HTMLElement | null} */ (document.activeElement)?.blur();
+    focus();
+    return focus;
+}
+
 async function main() {
     if (typeof WebAssembly !== "object") {
         showStatus("This browser does not support WebAssembly.");
@@ -183,18 +248,25 @@ async function main() {
     const claim = claimSaving();
     await enableOffline();
 
+    const manifest = loadManifest(asset);
+    manifest.catch(() => {}); // Handled below.
+    const mode = knownMode() ?? await askMode(/** @type {HTMLDialogElement} */ (element("mode")), manifest);
+    const screen = mode === "desktop" ? element("screen") : undefined;
+
     /** @type {Guest | undefined} */
     let guest;
     // "?boot" skips the snapshot.
     if (!new URLSearchParams(location.search).has("boot")) {
         try {
-            guest = await restore(terminal);
+            if (screen) element("terminal").hidden = true;
+            guest = await restore(terminal, (await manifest)[mode].path, screen);
         } catch (error) {
             console.warn("Cannot use the snapshot, booting instead.", error);
+            element("terminal").hidden = false;
             terminal.reset();
         }
     }
-    const running = guest ?? await boot(terminal);
+    const running = guest ?? await boot(terminal, screen);
 
     showStatus("Loading your files…");
     /** @type {ReturnType<typeof createAutosave> | undefined} */
@@ -202,7 +274,7 @@ async function main() {
     const maySave = await claim;
     try {
         const home = await restoreHome(running);
-        if (home === "none") running.request("warm_up").catch(console.warn);
+        if (home === "none" && !screen) running.request("warm_up").catch(console.warn);
         if (home === "unreadable") {
             // Saving now would replace archives that a later version may still read.
             showSaveState("Your saved files cannot be read, so nothing is saved.", true);
@@ -215,16 +287,9 @@ async function main() {
         console.warn("Cannot load the home folder.", error);
         showSaveState("This browser does not allow storage, so nothing is saved.", true);
     }
-    // Setting the size made the shell print its prompt; replace that line.
-    if (guest) terminal.write("\r\x1b[K" + WELCOME);
-    running.send("\n"); // Prints the prompt, with the settings of the restored home folder.
-
-    const applyCtrl = createTouchbar(element("keys"), terminal, running.send);
-    terminal.onData(text => running.send(applyCtrl(text)));
-    const resize = () => running.request("resize", { cols: terminal.cols, rows: terminal.rows })
-        .catch(error => console.warn(error));
-    terminal.onResize(resize);
-    resize(); // The size may have changed during the start.
+    const focus = screen
+        ? await showDesktop(running, screen, !guest)
+        : showTerminal(running, terminal, !!guest);
 
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden") autosave?.save();
@@ -233,7 +298,7 @@ async function main() {
         guest: running,
         async importBackup(data) {
             await importHome(running, data);
-            running.send("\n");
+            if (!screen) running.send("\n"); // Loads the new settings.
             if (!maySave) return;
             // Without a token, the imported files are saved at once.
             await autosave?.stop();
@@ -244,11 +309,40 @@ async function main() {
             await autosave?.stop();
             await eraseEverything();
         },
-        onClose: () => terminal.focus(),
+        onClose() {
+            running.setKeyboard(true);
+            focus();
+        },
     });
-    const button = /** @type {HTMLButtonElement} */ (element("files-button"));
-    button.addEventListener("click", files.open);
-    button.disabled = false;
+    const copyButton = /** @type {HTMLButtonElement} */ (element("copy-button"));
+    const pasteButton = /** @type {HTMLButtonElement} */ (element("paste-button"));
+    const desktop = screen ? desktopClipboard(running) : null;
+    const { copy } = createClipboardButtons({
+        copyButton, pasteButton, notify, clipboard: desktop ?? terminalClipboard(terminal),
+    });
+    if (desktop) handleDesktopKeys(running, desktop, copy);
+    else handleTerminalKeys(terminal, copy);
+    copyButton.disabled = pasteButton.disabled = false;
+
+    const filesButton = /** @type {HTMLButtonElement} */ (element("files-button"));
+    filesButton.addEventListener("click", () => {
+        running.setKeyboard(false);
+        files.open();
+    });
+    filesButton.disabled = false;
+
+    const modeButton = /** @type {HTMLButtonElement} */ (element("mode-button"));
+    modeButton.textContent = screen ? "Terminal" : "Desktop";
+    modeButton.addEventListener("click", async () => {
+        const kept = autosave ? "Your home folder is kept." : "Nothing in this tab is saved!";
+        if (!confirm(`Switching restarts Debian and closes all programs. ${kept}`)) return;
+        modeButton.disabled = true;
+        await autosave?.save();
+        rememberMode(screen ? "terminal" : "desktop");
+        location.replace(location.pathname);
+    });
+    modeButton.hidden = false;
+    modeButton.disabled = false;
     showStatus("");
 }
 

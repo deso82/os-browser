@@ -2,7 +2,7 @@
 
 A real Debian system running entirely inside a browser tab, on desktop, tablet or phone. It is served as static files from GitHub Pages, with no backend.
 
-Status: **M0 to M3 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
+Status: **M0 to M4 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
 
 ---
 
@@ -316,9 +316,10 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 | **M1** | Debian Console image | Debian 12 cold-boots from 9p; real sizes and RAM recorded here |
 | **M2** | Snapshot start and terminal UI | G1 and G4 pass |
 | **M3** | Persistence, file transfer, PWA/offline | G5 and G6 pass |
-| **M4** | Desktop profile and touch input | Xfce usable on desktop and tablet |
+| **M4** | Desktop mode, touch input, copy and paste | IceWM usable on desktop and tablet |
 | **M5** | Networking | `apt update` works through a Wisp relay |
 | **M6** | Hardening, docs, licence review, v1.0 | Device matrix passes; no open high-severity bugs |
+| **M7** | Messages between users who are online | Two browsers exchange a message and a file |
 
 **M0 as built** differs from sections 2, 5 and 11, because Pages serves the `main` branch root directly:
 
@@ -351,6 +352,24 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - Further tabs work but do not save.
 - **Left out:** the full snapshot ("Save machine"). It would hold the memory and all changed files, and every image update would discard it. Until then, packages installed with `apt` are lost on reload; without networking (M5) there is little to install.
 
+**M4 as built** differs from sections 6 and 9:
+
+- IceWM instead of Xfce, because it is much lighter. Contents: Xorg (`modesetting` on `bochs-drm`), IceWM, pcmanfm, mousepad, xterm.
+- One image and 256 MB for both modes, with one snapshot each (about 28 and 32 MB). The image is 525 MB.
+- The page asks which mode to use on the first visit and remembers it; `?mode=terminal` or `?mode=desktop` also set it.
+- v86's absolute mouse (`vmmouse`) puts the pointer exactly where the user clicks or taps. The screen takes the shape of the window.
+- Copy and paste go through `osb-agent` (`set_clipboard`, `get_clipboard`, using `xclip`). Pasting sends Shift+Insert.
+- Linux drops keystrokes that arrive in bursts, so text from on-screen keyboards is sent one key at a time. The first
+  key press sets up X's keyboard and takes seconds, so the snapshot already includes one.
+- A first program start takes some seconds (`xterm` with a bitmap font is about 6 s). Running programs before the snapshot would double its size, so it is not done.
+
+**M7 (requested, not designed)**
+
+- No accounts: a user only picks a name. Users who are online exchange text messages and files.
+- GitHub Pages cannot connect two browsers by itself. Open choice: **WebRTC** with a public or self-hosted signalling
+  service (data goes directly between browsers), or a **hosted backend** (also allows offline delivery, but costs and stores data).
+- Names are not verified, so the UI must not present them as identities.
+
 Order matters: M1 is the main go/no-go gate. If Debian standard is too large or slow, trim packages before building more UI.
 
 ## 14. Risks
@@ -371,7 +390,8 @@ Order matters: M1 is the main go/no-go gate. If Debian standard is too large or 
 
 - The repository will be public.
 - Project code is MIT licensed.
-- Console first; the Xfce desktop follows at M4.
+- Console first; the desktop (IceWM) follows at M4.
+- The user chooses between terminal and desktop.
 
 **Open**
 

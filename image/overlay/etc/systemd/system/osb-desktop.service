@@ -1,0 +1,8 @@
+# Started by osb-agent when the desktop is wanted, never at boot.
+[Unit]
+Description=IceWM desktop on the emulated screen
+
+[Service]
+# The X server only listens on a local socket, and everyone here may use sudo.
+ExecStart=/usr/bin/xinit /usr/local/bin/osb-session -- /usr/bin/Xorg :0 vt7 -ac -nolisten tcp
+Restart=on-failure

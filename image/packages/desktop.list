@@ -1,0 +1,13 @@
+xserver-xorg-core
+xserver-xorg-input-evdev
+xinit
+x11-xserver-utils
+icewm
+pcmanfm
+mousepad
+xterm
+fonts-dejavu-core
+dbus-x11
+x11-xkb-utils
+xclip
+xfonts-base

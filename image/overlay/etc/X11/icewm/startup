@@ -1,0 +1,3 @@
+#!/bin/sh
+# icewm-session runs this when the window manager is ready. osb-agent waits for it.
+touch /tmp/desktop-ready
