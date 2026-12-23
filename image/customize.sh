@@ -28,7 +28,7 @@ for unit in apt-daily.timer apt-daily-upgrade.timer dpkg-db-backup.timer man-db.
     chroot "$root" systemctl disable "$unit" >/dev/null 2>&1 || true
 done
 
-# Units without a purpose here: no network card before M5, no such devices or file systems.
+# Units without a purpose here: the agent brings up the network; no such devices or file systems.
 chroot "$root" systemctl mask networking.service ifupdown-pre.service modprobe@.service \
     dev-hugepages.mount dev-mqueue.mount sys-kernel-debug.mount sys-kernel-tracing.mount \
     sys-kernel-config.mount sys-fs-fuse-connections.mount >/dev/null 2>&1

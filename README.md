@@ -17,6 +17,8 @@ seconds. Add `?boot` to the address to watch a real boot instead.
   and nothing is kept after you leave. Some strict networks block direct connections.
 - **Your home folder is kept** in this browser, on this device. Everything else, such as installed packages, is lost on reload.
 - **Files** (top right) uploads, downloads, and exports or imports a backup. Browsers may delete stored data, so keep a backup.
+- **Network:** off by default. Enter a Wisp relay under **Net** to use `apt`, `curl` or `git`
+  ([how to run one](docs/networking.md)).
 - **Offline:** the page starts without a network after one visit. Basic commands work offline, and so do
   programs you have used before. Others wait until the network is back.
 - **Install it:** "Add to Home Screen" or "Install" in the browser menu. On an iPhone, the installed app does not share files

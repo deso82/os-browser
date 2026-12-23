@@ -14,12 +14,13 @@ export const asset = path => new URL(path, root).href;
  * Starts the guest from a snapshot, or boots it if there is none.
  * @param {object} options
  * @param {string} [options.state] path of the snapshot
+ * @param {string} [options.relay] a Wisp relay for the network
  * @param {HTMLElement} [options.screen] where to show the desktop; contains a <div> and a <canvas>
  * @param {(byte: number) => void} options.onOutput
  * @param {(loaded: number, total: number) => void} options.onProgress
  * @param {(message: string) => void} options.onError
  */
-export function startGuest({ state, screen, onOutput, onProgress, onError }) {
+export function startGuest({ state, relay, screen, onOutput, onProgress, onError }) {
     const files = { baseurl: asset(GUEST.fsFiles) };
     const emulator = new V86({
         wasm_path: asset(GUEST.wasm),
@@ -28,6 +29,8 @@ export function startGuest({ state, screen, onOutput, onProgress, onError }) {
         uart1: true,
         autostart: true,
         disable_speaker: true,
+        // The card is always there; without a relay it is connected to nothing.
+        ...relay ? { net_device: { type: "ne2k", relay_url: relay } } : {},
         ...screen ? { screen: { container: screen } } : { disable_keyboard: true, disable_mouse: true },
         ...state ? {
             initial_state: { url: asset(state) },

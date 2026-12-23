@@ -12,6 +12,8 @@ import { createScreen } from "./ui/screen.js";
 import { createTerminal } from "./ui/terminal.js";
 import { createTouchbar } from "./ui/touchbar.js";
 import { setupArgs } from "./vm/control.js";
+import { storedRelay } from "./net/relay.js";
+import { createNetwork } from "./ui/network.js";
 import { asset, startGuest } from "./vm/emulator.js";
 import { loadManifest } from "./vm/manifest.js";
 
@@ -67,6 +69,7 @@ async function restore(terminal, state, screen) {
     const guest = startGuest({
         state,
         screen,
+        relay: storedRelay(),
         onOutput: createWriter(terminal),
         onProgress: (loaded, total) => running || showProgress(loaded, total),
         onError: message => running ? showStatus(message) : fail(new Error(message)),
@@ -97,6 +100,7 @@ function boot(terminal, screen) {
         let failed = false;
         const guest = startGuest({
             screen,
+            relay: storedRelay(),
             onOutput(byte) {
                 write(byte);
                 if (booted) return;
@@ -115,6 +119,21 @@ function boot(terminal, screen) {
             },
         });
     });
+}
+
+/** Brings up the network card and says whether the relay answers. @param {Guest} guest */
+async function connectNetwork(guest) {
+    const relay = storedRelay();
+    if (!relay) return;
+    const socket = new WebSocket(relay.replace(/^wisp/, "ws"));
+    socket.onopen = () => socket.close();
+    socket.onerror = () => notify("The network relay does not answer.");
+    try {
+        await guest.request("net_up", {}, 90_000);
+    } catch (error) {
+        console.warn("Cannot start the network.", error);
+        notify("The network could not be started.");
+    }
 }
 
 /** @param {string} text @param {boolean} [problem] */
@@ -344,6 +363,19 @@ async function main() {
         },
     });
     /** @type {HTMLButtonElement} */ (element("chat-button")).disabled = false;
+
+    createNetwork({
+        onOpen: () => running.setKeyboard(false),
+        onClose: () => {
+            running.setKeyboard(true);
+            focus();
+        },
+        async restart() {
+            await autosave?.save();
+            location.replace(location.pathname);
+        },
+    });
+    connectNetwork(running);
 
     const modeButton = /** @type {HTMLButtonElement} */ (element("mode-button"));
     modeButton.textContent = screen ? "Terminal" : "Desktop";

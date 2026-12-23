@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss: ws://localhost:*; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss: ws://localhost:* https://cloudflare-dns.com; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>OS Browser</title>
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="icons/icon-192.png">
@@ -21,6 +21,7 @@
       <button id="mode-button" type="button" disabled hidden></button>
       <button id="files-button" type="button" disabled>Files</button>
       <button id="chat-button" type="button" disabled>Chat</button>
+      <button id="network-button" type="button" aria-label="Network" disabled>Net</button>
     </span>
   </header>
   <p id="status" role="status">Loading…</p>
@@ -77,6 +78,20 @@
         <button type="button" class="chat-close">Close</button>
       </div>
     </div>
+  </dialog>
+  <dialog id="network" aria-labelledby="network-title">
+    <h1 id="network-title">Network</h1>
+    <form id="network-form">
+      <label>Relay address <input id="network-relay" placeholder="wss://example.org/" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <p>Debian reaches the internet only through a <b>Wisp relay</b>, which you run or trust. Its owner can see which
+        sites you visit and read anything not encrypted. Names are looked up at cloudflare-dns.com.</p>
+      <p id="network-message" role="alert"></p>
+      <div class="actions">
+        <button type="submit">Connect</button>
+        <button id="network-off" type="button">Turn off</button>
+        <button id="network-close" type="button">Close</button>
+      </div>
+    </form>
   </dialog>
   <noscript>OS Browser needs JavaScript.</noscript>
   <script type="module" src="src/main.js"></script>
