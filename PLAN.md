@@ -380,6 +380,16 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - Names are resolved by the page over HTTPS at `cloudflare-dns.com`.
 - Tests use a relay that connects only to the test server, so `apt update` through a real relay is not tested.
 
+**M6 as built**
+
+- Erasing also removes the settings in `localStorage`. The page refuses to run in a frame.
+- Tests check the size budgets, and that the image holds no SSH host keys.
+- The page links the licences and the Debian source versions. GPL-3.0 and the addon-fit licence were added.
+- Not done: screen-reader mode, keeping the terminal above the on-screen keyboard, pausing a hidden machine,
+  offering the terminal after running out of memory, and a monthly image rebuild (raise `DEBIAN_SNAPSHOT` by hand).
+- Open before 1.0: [device checks](docs/devices.md) on real hardware, and the owner's decision that linking
+  `snapshot.debian.org` meets the GPL source obligation.
+
 Order matters: M1 is the main go/no-go gate. If Debian standard is too large or slow, trim packages before building more UI.
 
 ## 14. Risks
@@ -405,7 +415,7 @@ Order matters: M1 is the main go/no-go gate. If Debian standard is too large or 
 
 **Open**
 
-- Is a user-supplied relay enough for networking in v1? (recommended; needed by M5)
+- Is linking `snapshot.debian.org` enough for the GPL source obligation? (needed before 1.0)
 
 **Owner setup before M1 goes live**
 

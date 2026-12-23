@@ -16,6 +16,7 @@ const FROM_NPM = {
     "xterm/xterm.css": "@xterm/xterm/css/xterm.css",
     "xterm/addon-fit.mjs": "@xterm/addon-fit/lib/addon-fit.mjs",
     "xterm/LICENSE": "@xterm/xterm/LICENSE",
+    "xterm/LICENSE.addon-fit": "@xterm/addon-fit/LICENSE",
 };
 
 const root = new URL("../", import.meta.url);

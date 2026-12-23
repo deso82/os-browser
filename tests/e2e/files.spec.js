@@ -49,6 +49,7 @@ test("files survive a reload, and move in and out", async ({ page }) => {
     expect((await backup).suggestedFilename()).toMatch(/^os-browser-\d{4}-\d\d-\d\d\.tar\.zst$/);
     const archive = await readFile(await (await backup).path());
 
+    await page.evaluate(() => localStorage.setItem("os-browser-relay", "wss://relay.test/"));
     page.on("dialog", question => question.accept());
     await expect(dialog.getByRole("button", { name: "Erase everything" })).toBeEnabled();
     await Promise.all([
@@ -56,6 +57,7 @@ test("files survive a reload, and move in and out", async ({ page }) => {
         dialog.getByRole("button", { name: "Erase everything" }).click(),
     ]);
     await ready(page);
+    expect(await page.evaluate(() => localStorage.getItem("os-browser-relay"))).toBeNull();
     await type(page, "ls\n");
     await expect(screen).toContainText(/\$ ls\s/);
     await expect(screen).not.toContainText("note.txt");

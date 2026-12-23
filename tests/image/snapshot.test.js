@@ -8,6 +8,8 @@ import { setupArgs } from "../../src/vm/control.js";
 
 async function restore(t) {
     const { states } = JSON.parse(await readFile(path(GUEST.manifest), "utf8"));
+    // A first visit downloads a snapshot; the plan allows 80 MB in all.
+    for (const { size } of Object.values(states)) assert.ok(size < 70_000_000, `${size} bytes`);
     const guest = startNodeGuest(states.terminal.path);
     t.after(() => guest.emulator.destroy());
     await guest.started;

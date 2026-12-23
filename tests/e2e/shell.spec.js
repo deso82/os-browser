@@ -70,3 +70,13 @@ test("boots Debian when there is no snapshot", async ({ page }) => {
     await type(page, "echo answer=$((6*7))\n");
     await expect(screen).toContainText("answer=42");
 });
+
+test("does not start inside a frame", async ({ page }) => {
+    await page.goto("./icons/icon-192.png");
+    await page.evaluate(() => {
+        const frame = document.createElement("iframe");
+        frame.src = "../";
+        document.body.append(frame);
+    });
+    await expect(page.frameLocator("iframe").locator("#status")).toHaveText("Open OS Browser in its own tab.");
+});

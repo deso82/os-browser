@@ -210,6 +210,10 @@ async function eraseEverything() {
     for (const name of await caches.keys()) {
         if (name.startsWith("os-browser-")) await caches.delete(name);
     }
+    // The chat name, the mode and the relay address, which may be secret.
+    for (const key of Object.keys(localStorage)) {
+        if (key.startsWith("os-browser-")) localStorage.removeItem(key);
+    }
     location.reload();
 }
 
@@ -259,6 +263,12 @@ async function showDesktop(guest, screen, start) {
 }
 
 async function main() {
+    // Another site could show the page in a frame and trick the user into clicking. GitHub Pages
+    // cannot send the header that forbids this.
+    if (window.top !== window.self) {
+        showStatus("Open OS Browser in its own tab.");
+        return;
+    }
     if (typeof WebAssembly !== "object") {
         showStatus("This browser does not support WebAssembly.");
         return;

@@ -80,3 +80,5 @@ dialog .actions { margin-top: 8px; }
 #chat-log { list-style: none; margin: 8px 0; padding: 0; height: 40vh; overflow-y: auto; }
 #chat-log li { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 4px; }
 #chat-send { display: flex; gap: 8px; margin-bottom: 8px; }
+
+#files a { color: inherit; }
