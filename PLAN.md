@@ -376,6 +376,7 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 
 - Wisp only, with an address the user enters under **Net**; no default. Fetch and wsproxy modes are left out.
 - Turning it on or off restarts the machine. The page passes the relay to v86; the agent runs `dhclient`.
+- The network card is virtio: the emulated NE2000 stalled once in CI (`transmit queue timed out`) and stayed offline.
 - Names are resolved by the page over HTTPS at `cloudflare-dns.com`.
 - Tests use a relay that connects only to the test server, so `apt update` through a real relay is not tested.
 

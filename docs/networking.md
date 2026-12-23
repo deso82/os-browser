@@ -21,8 +21,23 @@ secure page.
 
 Run the same server on a host you control, behind a reverse proxy that adds TLS (for example
 [Caddy](https://caddyserver.com): `caddy reverse-proxy --from wisp.example.org --to 127.0.0.1:6001`), and enter
-`wss://wisp.example.org/`. Anyone who knows the address can use your relay, so keep it to yourself or put it behind a
-long, secret path.
+`wss://wisp.example.org/`. Anyone who knows the address can use your relay, so keep it to yourself.
+
+## On Render
+
+[Render](https://render.com) runs the server in `relay/` and gives it a `wss://` address, without a domain of your own.
+Create a **Web Service** from this repository:
+
+| Setting | Value |
+|---|---|
+| Root Directory | `relay` |
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `python3 -m wisp.server --host 0.0.0.0 --port $PORT` |
+| Instance Type | Free |
+
+Enter `wss://<your-service>.onrender.com/` under **Net**. A free service sleeps after 15 idle minutes and takes about a
+minute to wake; then reload the page. Anyone who finds the address can use your relay, so do not share it, and delete
+the service when you no longer need it. Check that Render's terms allow your use.
 
 ## Then
 

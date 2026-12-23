@@ -30,7 +30,7 @@ export function startGuest({ state, relay, screen, onOutput, onProgress, onError
         autostart: true,
         disable_speaker: true,
         // The card is always there; without a relay it is connected to nothing.
-        ...relay ? { net_device: { type: "ne2k", relay_url: relay } } : {},
+        net_device: { type: GUEST.networkCard, ...relay ? { relay_url: relay } : {} },
         ...screen ? { screen: { container: screen } } : { disable_keyboard: true, disable_mouse: true },
         ...state ? {
             initial_state: { url: asset(state) },

@@ -17,6 +17,7 @@ export function startNodeGuest(state) {
         uart1: true,
         autostart: true,
         disable_speaker: true,
+        net_device: { type: GUEST.networkCard },
         ...state ? {
             initial_state: { url: path(state) },
             filesystem: files,
