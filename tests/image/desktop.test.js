@@ -19,10 +19,10 @@ test("the desktop runs in its snapshot and changes its size", { timeout: 300_000
 
     const size = "DISPLAY=:0 xrandr | grep -c 'current 480 x 806'";
     assert.equal(await guest.run(size), "0");
-    await guest.request("resize_desktop", { width: 480, height: 806 });
+    await guest.request("resize_desktop", { width: 480, height: 806 }, 60_000);
     assert.equal(await guest.run(size), "1");
-    await guest.request("resize_desktop", { width: 1024, height: 768 });
-    await guest.request("resize_desktop", { width: 480, height: 806 });
+    await guest.request("resize_desktop", { width: 1024, height: 768 }, 60_000);
+    await guest.request("resize_desktop", { width: 480, height: 806 }, 60_000);
     assert.equal(await guest.run(size), "1");
 
     await guest.request("keyboard_layout", { layout: "it" });
@@ -61,7 +61,7 @@ test("programs are open in the snapshot, hidden, and follow a restored home fold
     assert.equal(await ready(), "mousepad, pcmanfm, xterm");
 
     // They fit on the screen of a phone.
-    await guest.request("resize_desktop", { width: 480, height: 806 });
+    await guest.request("resize_desktop", { width: 480, height: 806 }, 60_000);
     const outside = async () => {
         const list = await guest.run("for id in $(sed 's/$/ /' /tmp/os-browser-ready/*); do icesh -w $id list; done");
         return list.split("\n").filter(line => {

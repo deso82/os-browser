@@ -265,9 +265,9 @@ def session():
 
 def start_program(*command, nice=0):
     """Starts a program on the desktop, as the user."""
-    subprocess.Popen(command, env=session(), cwd=HOME, user=USER_ID, group=USER_ID, extra_groups=[],
+    subprocess.Popen(["nice", "-n", str(nice), *command], env=session(), cwd=HOME, user=USER_ID, group=USER_ID, extra_groups=[],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True, preexec_fn=lambda: os.nice(nice))
+                     start_new_session=True)
 
 
 def windows(program):
@@ -379,17 +379,29 @@ def refresh_programs():
     in_background(work)
 
 
-def fit_programs(width, height):
+screen_size = None
+fit_lock = threading.Lock()
+
+
+def fit_programs():
     """Fits the prepared windows to the screen. IceWM only does so for new ones."""
+    with fit_lock:  # A second resize may come before the first one is done.
+        fit_windows(*screen_size)
+
+
+def fit_windows(width, height):
     places = {}
     for line in x("icesh", "-a", "list").splitlines():
         # Ends in, for example, 640x480+2-19.
         places[int(line.split()[0], 16)] = tuple(map(int, re.findall(r"-?\d+", line)[-4:]))
     for program in prepared:
-        if not os.path.exists(f"{READY}/{program}"):
+        try:
+            with open(f"{READY}/{program}") as file:
+                window = file.read()
+        except FileNotFoundError:  # Shown or removed meanwhile.
             continue
-        with open(f"{READY}/{program}") as file:
-            window = file.read()
+        if int(window, 16) not in places:
+            continue
         wide, high, left, top = places[int(window, 16)]
         # Room for the frame and the taskbar.
         new_wide, new_high = min(wide, width - 4), min(high, height - 50)
@@ -422,7 +434,9 @@ def resize_desktop(width, height):
     x("xrandr", "--output", output, "--mode", mode)
     # The emulator only shows what is drawn after the change.
     x("xrefresh")
-    in_background(lambda: fit_programs(width, height))
+    global screen_size
+    screen_size = width, height
+    in_background(fit_programs)
 
 
 def keyboard_layout(layout):

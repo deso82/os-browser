@@ -24,7 +24,8 @@ async function menuPrograms(edition) {
         .catch(() => readFile(path("image/overlay/etc/X11/icewm/menu"), "utf8"));
     // prog "Name" icon command arguments
     // Games may answer the first signal with "Do you want to quit?", hence "-k".
-    return [...menu.matchAll(/^prog "[^"]*" \S+ (.+)$/gm)].map(match => match[1])
+    // Without osb-open, which would only show the hidden window.
+    return [...menu.matchAll(/^prog "[^"]*" \S+ (?:osb-open )?(.+)$/gm)].map(match => match[1])
         .map(command => `DISPLAY=:0 timeout -k 3 ${SECONDS_PER_PROGRAM} ${command}`);
 }
 
@@ -34,6 +35,8 @@ async function menuPrograms(edition) {
  * @returns {Promise<string[]>} names in GUEST.fsFiles, in the order they are needed
  */
 export async function findPreload(guest, edition) {
+    // Files already in memory are not read again, but the terminal snapshot does not have them.
+    await guest.request("shrink", {}, 20 * 60_000);
     /** @type {Set<string>} */
     const read = new Set();
     // Not part of v86's public API; if it changes, this fails below.
