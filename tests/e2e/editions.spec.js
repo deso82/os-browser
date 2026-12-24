@@ -30,7 +30,8 @@ test("the developer edition has more tools @editions", async ({ page }) => {
     await terminalReady(page);
     await page.locator(".xterm-screen").click();
     await page.keyboard.type("node -p '6*7+\"n\"'; php -r 'echo 6*8, \"p\\n\";'; ruby -e 'puts \"#{6*9}r\"'\n");
-    for (const result of ["42n", "48p", "54r"]) await expect(screen).toContainText(result);
+    // Each language is downloaded on its first use, which takes most of a minute on an idle machine.
+    for (const result of ["42n", "48p", "54r"]) await expect(screen).toContainText(result, { timeout: 180_000 });
 });
 
 test("the kids edition keeps to itself @editions", async ({ page }) => {
