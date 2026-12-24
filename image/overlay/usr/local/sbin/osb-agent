@@ -372,9 +372,13 @@ def refresh_programs():
         if terminal:
             # Its shell has the wrong history and settings. The new one starts minimized: it neither shows nor takes keys.
             x("icesh", "-w", terminal, "kill")
+            # The new window can get the same ID, so the old one must be gone first.
+            deadline = time.monotonic() + 30
+            while terminal in windows("xterm") and time.monotonic() < deadline:
+                time.sleep(0.5)
             known = windows("xterm")
             start_program("xterm", "-iconic", nice=10)
-            set_ready("xterm", hide_new_window("xterm", [terminal, *known], 120))
+            set_ready("xterm", hide_new_window("xterm", known, 120))
 
     in_background(work)
 
@@ -386,7 +390,11 @@ fit_lock = threading.Lock()
 def fit_programs():
     """Fits the prepared windows to the screen. IceWM only does so for new ones."""
     with fit_lock:  # A second resize may come before the first one is done.
-        fit_windows(*screen_size)
+        for _ in range(5):
+            try:
+                return fit_windows(*screen_size)
+            except RuntimeError:  # A window closed while icesh was looking at it.
+                time.sleep(2)
 
 
 def fit_windows(width, height):
