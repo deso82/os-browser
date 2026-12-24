@@ -6,6 +6,7 @@ const MIN_SIDE = 480;
 /** The video memory holds about 2 million pixels; fewer are faster to draw. */
 const MAX_PIXELS = 1_000_000;
 const RESIZE_DELAY_MS = 400;
+const TRACKPAD_KEY = "os-browser-trackpad";
 
 /** Keyboard layouts by browser language. The user can change it in the menu of the desktop. */
 /** @type {Record<string, string>} */
@@ -75,7 +76,22 @@ export function createScreen({ guest, screen, area, bar }) {
         if (document.activeElement !== typing.input) timer = setTimeout(resizeGuest, RESIZE_DELAY_MS);
     }).observe(area);
 
-    enableTouch(screen);
+    const option = /** @type {HTMLInputElement} */ (document.getElementById("trackpad"));
+    try {
+        option.checked = localStorage.getItem(TRACKPAD_KEY) === "on";
+    } catch {
+        // No storage allowed.
+    }
+    option.addEventListener("change", () => {
+        try {
+            localStorage.setItem(TRACKPAD_KEY, option.checked ? "on" : "off");
+        } catch {
+            // Off again next time.
+        }
+    });
+    // Only touch screens need it.
+    /** @type {HTMLElement} */ (option.parentElement).hidden = !matchMedia("(pointer: coarse)").matches;
+    enableTouch(screen, () => option.checked);
     const typing = createTyping(guest);
     area.append(typing.input);
 

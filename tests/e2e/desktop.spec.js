@@ -83,15 +83,17 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
         await expectFile("typed.txt", 8_000);
     }).toPass();
 
-    // From outside to inside. The shell waits for Enter after pasted text.
+    // From outside to inside. The shell waits for Enter after pasted text. On a slow machine the
+    // text takes seconds to arrive, so what follows presses Enter until the command has run.
     const paste = async text => {
         await page.evaluate(value => window.device = value, text);
         await page.getByRole("button", { name: "Paste" }).click();
-        await page.waitForTimeout(2_000);
-        await page.keyboard.press("Enter");
     };
     await paste("echo pasted-$((40+2)) \"è\" > pasted.txt");
-    await expect(() => expectFile("pasted.txt", 3_000)).toPass();
+    await expect(async () => {
+        await page.keyboard.press("Enter");
+        await expectFile("pasted.txt", 3_000);
+    }).toPass();
     for (const [name, content] of [["typed.txt", "os-browser\n"], ["pasted.txt", "pasted-42 è\n"]]) {
         await page.locator("#files-button").click();
         const download = page.waitForEvent("download");
@@ -107,6 +109,8 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
     // From inside to outside: a program in the guest offers text.
     await paste("clear; printf 'from inside' | xclip");
     await expect(async () => {
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(1_000);
         await page.getByRole("button", { name: "Copy" }).click();
         expect(await page.evaluate(() => window.device)).toBe("from inside");
     }).toPass();
@@ -124,4 +128,41 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
     await page.reload();
     await expect(page.locator(".xterm-rows")).toContainText("lost on reload", { timeout: 90_000 });
     expect(crashes).toEqual([]);
+});
+
+test("the screen works as a trackpad if the user wants", async ({ page, isMobile }) => {
+    await page.goto("./?mode=desktop");
+    const filesButton = page.locator("#files-button");
+    await expect(filesButton).toBeEnabled();
+    const option = page.getByRole("checkbox", { name: "Use the screen as a trackpad" });
+    const close = page.locator("#files").getByRole("button", { name: "Close" });
+    await filesButton.click();
+    if (!isMobile) return expect(option).toBeHidden();
+    await expect(option).not.toBeChecked();
+    await close.click();
+
+    /** Taps near a corner and returns where the click arrives, as parts of the screen. */
+    const tap = async () => {
+        const box = await page.locator("#screen").boundingBox();
+        const click = page.evaluate(() => new Promise(resolve => {
+            const screen = document.querySelector("#screen");
+            screen.addEventListener("mousedown", event => {
+                const { left, top, width, height } = screen.getBoundingClientRect();
+                resolve([(event.clientX - left) / width, (event.clientY - top) / height].map(part => part.toFixed(1)));
+            }, { once: true });
+        }));
+        await page.touchscreen.tap(box.x + box.width * 0.2, box.y + box.height * 0.2);
+        return click;
+    };
+    expect(await tap()).toEqual(["0.2", "0.2"]);
+
+    await filesButton.click();
+    await option.check();
+    await close.click();
+    expect(await tap()).toEqual(["0.5", "0.5"]);
+
+    await page.reload();
+    await expect(filesButton).toBeEnabled();
+    await filesButton.click();
+    await expect(option).toBeChecked();
 });

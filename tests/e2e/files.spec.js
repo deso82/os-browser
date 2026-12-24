@@ -109,3 +109,15 @@ test("starts and runs known programs without a network", async ({ page }, { para
         server.kill();
     }
 });
+
+test("fetches the files of common programs ahead", async ({ page }) => {
+    await page.goto("./?mode=terminal");
+    await ready(page);
+    const missing = () => page.evaluate(async () => {
+        const names = await (await fetch("debian/preload.json")).json();
+        const cache = await caches.open("os-browser-image-1");
+        const kept = new Set((await cache.keys()).map(({ url }) => url.split("/").pop()));
+        return { all: names.length > 100, missing: names.filter(name => !kept.has(name)).length };
+    });
+    await expect.poll(missing, { timeout: 120_000 }).toEqual({ all: true, missing: 0 });
+});

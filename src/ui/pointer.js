@@ -1,12 +1,19 @@
 // Turns touches into the mouse events that v86 listens for.
 //
 //   tap: click    long press: right click    drag: drag    two fingers: scroll
+//
+// As a trackpad, a finger moves the pointer from where it is, and taps click there.
+//   tap, then tap and move: drag
 
 const LONG_PRESS_MS = 550;
 const MOVE_PX = 8;
 const SCROLL_PX = 30;
 /** The guest needs to see the pointer arrive before the button goes down. */
 const STEP_MS = 40;
+/** How much farther than the finger the pointer of the trackpad goes. */
+const TRACKPAD_SPEED = 1.5;
+/** A touch this soon after a tap drags. */
+const TAP_AGAIN_MS = 300;
 
 /** @typedef {{x: number, y: number}} Point */
 
@@ -80,8 +87,96 @@ export function createGestures(mouse) {
     };
 }
 
-/** @param {HTMLElement} element the screen of the guest */
-export function enableTouch(element) {
+/**
+ * @param {Mouse} mouse
+ * @param {() => {left: number, top: number, width: number, height: number}} bounds of the screen
+ * @returns {ReturnType<typeof createGestures>}
+ */
+export function createTrackpad(mouse, bounds) {
+    /** @type {"idle" | "pressed" | "armed" | "moving" | "dragging" | "scrolling" | "done"} */
+    let state = "idle";
+    /** @type {Point} */
+    let start = { x: 0, y: 0 };
+    let last = start;
+    /** The pointer, as parts of the screen, which changes its size. */
+    let cursor = { x: 0.5, y: 0.5 };
+    let tapped = -Infinity;
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
+
+    const at = () => {
+        const { left, top, width, height } = bounds();
+        return { x: left + cursor.x * width, y: top + cursor.y * height };
+    };
+    /** @param {number} button */
+    function click(button) {
+        const point = at();
+        setTimeout(() => mouse.button(button, true, point), STEP_MS);
+        setTimeout(() => mouse.button(button, false, point), 2 * STEP_MS);
+    }
+    /** @param {Point} finger */
+    function follow(finger) {
+        const { width, height } = bounds();
+        const clamp = (/** @type {number} */ value) => Math.min(Math.max(value, 0), 0.999);
+        cursor = {
+            x: clamp(cursor.x + (finger.x - last.x) * TRACKPAD_SPEED / width),
+            y: clamp(cursor.y + (finger.y - last.y) * TRACKPAD_SPEED / height),
+        };
+        last = finger;
+        mouse.move(at());
+    }
+
+    return {
+        start(points) {
+            clearTimeout(timer);
+            if (points.length > 1) {
+                if (state === "dragging") mouse.button(0, false, at());
+                state = "scrolling";
+                last = points[0];
+                return;
+            }
+            start = last = points[0];
+            state = Date.now() - tapped < TAP_AGAIN_MS ? "armed" : "pressed";
+            mouse.move(at());
+            if (state === "pressed") {
+                timer = setTimeout(() => {
+                    state = "done";
+                    click(2);
+                }, LONG_PRESS_MS);
+            }
+        },
+        move(points) {
+            const finger = points[0];
+            if (state === "scrolling") {
+                const distance = finger.y - last.y;
+                if (Math.abs(distance) < SCROLL_PX) return;
+                mouse.wheel(distance > 0, at());
+                last = finger;
+                return;
+            }
+            if (state === "pressed" || state === "armed") {
+                if (Math.hypot(finger.x - start.x, finger.y - start.y) < MOVE_PX) return;
+                clearTimeout(timer);
+                if (state === "armed") mouse.button(0, true, at());
+                state = state === "armed" ? "dragging" : "moving";
+            }
+            if (state === "moving" || state === "dragging") follow(finger);
+        },
+        end(remaining) {
+            clearTimeout(timer);
+            if (state === "pressed" || state === "armed") click(0);
+            tapped = state === "pressed" ? Date.now() : -Infinity;
+            if (state === "dragging") mouse.button(0, false, at());
+            state = remaining ? "done" : "idle";
+        },
+    };
+}
+
+/**
+ * @param {HTMLElement} element the screen of the guest
+ * @param {() => boolean} asTrackpad asked at every new touch
+ */
+export function enableTouch(element, asTrackpad) {
     /** @param {string} type @param {Point} point @param {number} [button] */
     function send(type, point, button = 0) {
         const event = new MouseEvent(type, {
@@ -91,7 +186,7 @@ export function enableTouch(element) {
         Object.defineProperty(event, "which", { value: button + 1 });
         element.dispatchEvent(event);
     }
-    const gestures = createGestures({
+    const mouse = /** @type {Mouse} */ ({
         move: point => send("mousemove", point),
         button: (button, down, point) => send(down ? "mousedown" : "mouseup", point, button),
         wheel(up, point) {
@@ -100,6 +195,9 @@ export function enableTouch(element) {
             element.dispatchEvent(event);
         },
     });
+    const direct = createGestures(mouse);
+    const trackpad = createTrackpad(mouse, () => element.getBoundingClientRect());
+    let gestures = direct;
     /** @param {TouchEvent} event */
     const points = event => Array.from(event.touches, touch => ({ x: touch.clientX, y: touch.clientY }));
     /** @param {(event: TouchEvent) => void} handler */
@@ -110,7 +208,10 @@ export function enableTouch(element) {
         handler(event);
     };
     const options = { passive: false };
-    element.addEventListener("touchstart", handle(event => gestures.start(points(event))), options);
+    element.addEventListener("touchstart", handle(event => {
+        if (event.touches.length === 1) gestures = asTrackpad() ? trackpad : direct;
+        gestures.start(points(event));
+    }), options);
     element.addEventListener("touchmove", handle(event => gestures.move(points(event))), options);
     element.addEventListener("touchend", handle(event => gestures.end(event.touches.length)), options);
     element.addEventListener("touchcancel", handle(event => gestures.end(event.touches.length)), options);

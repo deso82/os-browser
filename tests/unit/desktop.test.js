@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { parseMode } from "../../src/ui/mode.js";
-import { createGestures } from "../../src/ui/pointer.js";
+import { createGestures, createTrackpad } from "../../src/ui/pointer.js";
 import { guestSize, layoutFor } from "../../src/ui/screen.js";
 import { createPacer, difference, KEY_INTERVAL_MS, released } from "../../src/ui/typing.js";
 
@@ -84,4 +84,40 @@ test("keys that arrive at once are sent one after the other", t => {
     t.mock.timers.tick(KEY_INTERVAL_MS);
     pace(() => sent.push("d"));
     assert.deepEqual(sent, ["a", "b", "c", "d"]);
+});
+
+test("as a trackpad, a finger moves the pointer and taps click where it is", () => {
+    mock.timers.enable({ apis: ["setTimeout", "Date"] });
+    /** @type {string[]} */
+    const log = [];
+    const trackpad = createTrackpad({
+        move: ({ x, y }) => log.push(`move ${x},${y}`),
+        button: (button, down, { x, y }) => log.push(`${down ? "down" : "up"}${button} ${x},${y}`),
+        wheel: up => log.push(up ? "wheel up" : "wheel down"),
+    }, () => ({ left: 0, top: 0, width: 300, height: 300 }));
+    const tap = () => {
+        trackpad.start([{ x: 10, y: 10 }]);
+        trackpad.end(0);
+        mock.timers.tick(100);
+    };
+
+    tap();
+    assert.deepEqual(log, ["move 150,150", "down0 150,150", "up0 150,150"]);
+
+    mock.timers.tick(1000);
+    log.length = 0;
+    trackpad.start([{ x: 10, y: 10 }]);
+    trackpad.move([{ x: 30, y: 10 }]);
+    trackpad.end(0);
+    mock.timers.tick(100);
+    assert.deepEqual(log, ["move 150,150", "move 180,150"]);
+
+    // Tap, then tap and move: drag. The pointer stays on the screen.
+    tap();
+    log.length = 0;
+    trackpad.start([{ x: 10, y: 10 }]);
+    trackpad.move([{ x: 1010, y: 10 }]);
+    trackpad.end(0);
+    assert.deepEqual(log, ["move 180,150", "down0 180,150", "move 299.7,150", "up0 299.7,150"]);
+    mock.timers.reset();
 });
