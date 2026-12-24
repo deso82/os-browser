@@ -2,7 +2,7 @@
 
 A real Debian system running entirely inside a browser tab, on desktop, tablet or phone. It is served as static files from GitHub Pages, with no backend.
 
-Status: **M0 to M4 and M7 implemented** (see section 13). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
+Status: **M0 to M7 implemented** (see section 13); 1.0 waits for the [device checks](docs/devices.md). Items marked *(est.)* are estimates to be measured in the milestone named beside them.
 
 ---
 
@@ -385,7 +385,7 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - Erasing also removes the settings in `localStorage`. The page refuses to run in a frame.
 - Tests check the size budgets, and that the image holds no SSH host keys.
 - The page links the licences and the Debian source versions. GPL-3.0 and the addon-fit licence were added.
-- Not done: screen-reader mode, keeping the terminal above the on-screen keyboard, pausing a hidden machine,
+- Not done: screen-reader mode, pausing a hidden machine,
   offering the terminal after running out of memory, and a monthly image rebuild (raise `DEBIAN_SNAPSHOT` by hand).
 - Open before 1.0: [device checks](docs/devices.md) on real hardware.
 

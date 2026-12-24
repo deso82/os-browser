@@ -35,12 +35,17 @@ function showProgress(loaded, total) {
     showStatus(total ? `Downloading… ${Math.round(100 * loaded / total)}%` : "Downloading…");
 }
 
-// Keep the terminal above the on-screen keyboard (iOS does not resize the page).
+// Keep the page above the on-screen keyboard. iOS does not resize the page for it, and may scroll it.
 const viewport = window.visualViewport;
 if (viewport) {
-    const resize = () => document.body.style.height = `${viewport.height}px`;
-    viewport.addEventListener("resize", resize);
-    resize();
+    const fit = () => {
+        if (viewport.scale > 1.01) return; // Zoomed in by the user.
+        document.body.style.height = `${viewport.height}px`;
+        document.body.style.top = `${viewport.offsetTop}px`;
+    };
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    fit();
 }
 
 /** @typedef {import("./vm/emulator.js").Guest} Guest */
@@ -228,12 +233,14 @@ async function eraseEverything() {
  * @param {Guest} guest
  * @param {Terminal} terminal
  * @param {boolean} fromSnapshot
+ * @param {string} early what the user has typed so far
  * @returns {() => void} puts the focus there
  */
-function showTerminal(guest, terminal, fromSnapshot) {
+function showTerminal(guest, terminal, fromSnapshot, early) {
     // Setting the size made the shell print its prompt; replace that line.
     if (fromSnapshot) terminal.write("\r\x1b[K" + WELCOME);
     guest.send("\n"); // Prints the prompt, with the settings of the restored home folder.
+    if (early) guest.send(early);
 
     const applyCtrl = createTouchbar(element("keys"), terminal, guest.send);
     terminal.onData(text => guest.send(applyCtrl(text)));
@@ -310,6 +317,13 @@ async function main() {
     }
     const running = guest ?? await boot(terminal, options);
 
+    // The prompt may already be there, so keep what is typed until the files are loaded.
+    let early = "";
+    const typing = terminal.onData(text => {
+        // Not the terminal's own answers to programs, nor keys such as arrows.
+        if (!text.startsWith("\x1b")) early += text;
+    });
+
     const removed = removedTools(edition);
     if (removed.length) {
         await running.request("remove_tools", { ids: removed }, 60_000)
@@ -335,9 +349,10 @@ async function main() {
         console.warn("Cannot load the home folder.", error);
         showSaveState("This browser does not allow storage, so nothing is saved.", true);
     }
+    typing.dispose();
     const focus = screen
         ? await showDesktop(running, screen, !guest)
-        : showTerminal(running, terminal, !!guest);
+        : showTerminal(running, terminal, !!guest, early);
 
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "hidden") autosave?.save();
