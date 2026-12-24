@@ -466,7 +466,12 @@ async function main() {
     modeButton.textContent = screen ? "Terminal" : "Desktop";
     modeButton.addEventListener("click", async () => {
         const kept = autosave ? "Your home folder is kept." : "Nothing in this tab is saved!";
-        if (!confirm(`Switching restarts Debian and closes all programs. ${kept}`)) return;
+        if (!confirm(`Switching restarts Debian and closes all programs. ${kept}`)) {
+            // Or the keys do not reach Debian.
+            modeButton.blur();
+            focus();
+            return;
+        }
         modeButton.disabled = true;
         await autosave?.save();
         rememberChoice({ edition, mode: screen ? "terminal" : "desktop" });

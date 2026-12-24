@@ -43,8 +43,19 @@ log("desktop started");
 // typed meanwhile. Press Shift once, so this has already happened.
 guest.emulator.keyboard_send_scancodes([0x2a, 0xaa]);
 await new Promise(resolve => setTimeout(resolve, 8_000));
+// Only in the standard edition for now, whose taskbar and menu use osb-open.
+const windows = edition === "standard" ? ["xterm", "pcmanfm", "mousepad"] : [];
+if (windows.length) {
+    await guest.request("prepare_windows", { programs: windows }, TIMEOUT_MS);
+    log("windows prepared");
+}
 await save("desktop");
 await guest.emulator.run();
+if (windows.length) {
+    // Running programs read nothing, so the list would lack their files.
+    await guest.run(`pkill -x "${windows.join("|")}"; sleep 2`);
+    await guest.request("shrink", {}, TIMEOUT_MS);
+}
 const preload = await findPreload(guest, edition);
 await writeFile(path(editionFile("debian/preload.json", edition)), JSON.stringify(preload) + "\n");
 log("preload list written");

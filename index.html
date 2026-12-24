@@ -32,9 +32,12 @@
   <button id="bar-handle" class="handle" type="button" aria-controls="bar"></button>
   <p id="status" role="status">Loading…</p>
   <main id="terminal"></main>
-  <main id="desktop" hidden><div id="screen"><div></div><canvas></canvas></div></main>
+  <main id="desktop" hidden><div id="screen"><div></div><canvas></canvas><i id="pointer" hidden></i></div></main>
   <p id="notice" role="status" hidden></p>
-  <button id="keys-handle" class="handle" type="button" aria-controls="keys"></button>
+  <div id="keys-row">
+    <button id="keys-handle" class="handle" type="button" aria-controls="keys"></button>
+    <button id="trackpad-button" type="button" aria-pressed="false" hidden>Trackpad</button>
+  </div>
   <div id="keys" role="toolbar" aria-label="Terminal keys"></div>
   <dialog id="mode" aria-labelledby="mode-title">
     <h1 id="mode-title">What do you want to start?</h1>

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Usage: osb-prepare PROGRAM...
+# Opens a window of each PROGRAM and hides it. In a snapshot, osb-open then shows it at once:
+# starting a program takes the emulated processor half a minute.
+mkdir /tmp/osb-ready
+# The shell must only start when its window is shown, as the home folder is loaded after the snapshot.
+mkfifo /tmp/osb-ready/shell
+for program; do
+    if [ "$program" = xterm ]; then
+        xterm -e sh -c 'read -r _ </tmp/osb-ready/shell; exec bash' &
+    else
+        "$program" &
+    fi
+    until window=$(icesh clients | grep -i "($program\.") && [ -n "$window" ]; do sleep 1; done
+    sleep 5 # Until all of it is drawn.
+    window=${window%% *}
+    icesh -w "$window" skip hide
+    echo "$window" >"/tmp/osb-ready/$program"
+done

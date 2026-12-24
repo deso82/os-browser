@@ -32,7 +32,8 @@ export function newRoomCode() {
 /** @param {string} hash of a page address, for example "#room=abcd-efgh-jkmn" */
 export function roomFromHash(hash) {
     const code = new URLSearchParams(hash.slice(1)).get("room") ?? "";
-    return /^[\w-]{8,64}$/.test(code) ? normalCode(code) : "";
+    // People may also choose a code of their own, with any characters.
+    return /^[^<>\p{C}]{8,64}$/u.test(code) ? normalCode(code) : "";
 }
 
 /**

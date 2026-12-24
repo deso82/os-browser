@@ -38,6 +38,9 @@ export function createAutosave({ guest, token, store, onResult, pauseMs = PAUSE_
     let stopped = false;
     /** @type {Promise<void> | undefined} */
     let active;
+    /** @type {Promise<void> | undefined} the check after the active one */
+    let queued;
+    let failed = false;
     /** @type {ReturnType<typeof setTimeout> | undefined} */
     let timer;
 
@@ -49,19 +52,30 @@ export function createAutosave({ guest, token, store, onResult, pauseMs = PAUSE_
             if (home.data && !stopped) {
                 await store(home.data);
                 token = home.token;
-                onResult();
             }
+            // Without new data, only a failure that is over is worth reporting.
+            if ((home.data || failed) && !stopped) onResult();
+            failed = false;
         } catch (error) {
+            failed = true;
             onResult(error);
         }
         active = undefined;
         if (!stopped) timer = setTimeout(save, Math.max(pauseMs, PAUSE_FACTOR * (performance.now() - start)));
     }
 
-    /** Checks now. Resolves when done; failures go to onResult. */
+    /**
+     * Checks now. Resolves when everything changed before the call is saved; failures go to onResult.
+     * @returns {Promise<void>}
+     */
     function save() {
         if (stopped) return Promise.resolve();
-        return active ??= run();
+        if (!active) return active = run();
+        // The active check may have read the home folder before the latest change.
+        return queued ??= active.then(() => {
+            queued = undefined;
+            return save();
+        });
     }
 
     timer = setTimeout(save, pauseMs);

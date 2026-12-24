@@ -12,7 +12,7 @@ seconds. Add `?boot` to the address to watch a real boot instead.
   - **Kids:** Tux Paint, TuxMath, Tux Typing, chess, memory, puzzles and Python's turtle, without sound. It has its own
     home folder and no chat or network. It is not a lock: anyone can change the edition.
 - **Change edition:** with the selector in the top bar on wide screens, or with **Files → Change edition**.
-- **Trackpad:** on a touch screen, tick **Files → Use the screen as a trackpad** on the desktop. A finger then moves the pointer;
+- **Trackpad:** on a touch screen, press **Trackpad** at the bottom of the desktop. A finger then moves the large white pointer;
   tap to click, hold for a right click, tap and then tap-and-move to drag.
 - **More room:** the top and bottom bars are hidden; the small arrow at each edge shows and hides them.
 - **Faster programs:** after the start, the files of common programs are fetched in the background (up to 50 MB; not when
@@ -76,7 +76,7 @@ npm run test:e2e    # needs: npx playwright install
 
 Rebuild the snapshot after changing v86, `src/config.js` or the image.
 
-A push to `main` builds the image, tests it in five browser profiles and deploys to GitHub Pages
+A push to `main` builds the image, tests it as an Android phone and an iPhone, and deploys to GitHub Pages
 (Settings → Pages → Source must be **GitHub Actions**).
 
 ## Licence

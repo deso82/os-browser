@@ -67,3 +67,34 @@ test("changes are saved without a call, until stopped", async () => {
     await autosave.save();
     assert.equal(count, 1);
 });
+
+test("a change during a save is saved too", async t => {
+    const guest = fakeGuest("b");
+    const stored = [];
+    const autosave = createAutosave({
+        guest, token: "a", pauseMs: 1e6,
+        store: async data => void stored.push(new TextDecoder().decode(data)),
+        onResult: error => assert.equal(error, undefined),
+    });
+    t.after(() => autosave.stop());
+    autosave.save();
+    guest.content = "c";
+    await autosave.save();
+    assert.deepEqual(stored, ["b", "c"]);
+});
+
+test("the end of a failure is reported even if nothing has changed", async t => {
+    const guest = fakeGuest("a");
+    const { request } = guest;
+    guest.request = async () => { throw new Error("silence"); };
+    const results = [];
+    const autosave = createAutosave({
+        guest, token: "a", pauseMs: 1e6, store: async () => {}, onResult: error => results.push(error?.message),
+    });
+    t.after(() => autosave.stop());
+    await autosave.save();
+    guest.request = request;
+    await autosave.save();
+    await autosave.save();
+    assert.deepEqual(results, ["silence", undefined]);
+});

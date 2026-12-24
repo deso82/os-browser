@@ -1,0 +1,14 @@
+#!/bin/sh
+# Usage: osb-open PROGRAM [ARGUMENTS...]
+# Shows the window of PROGRAM that the snapshot has ready (osb-prepare), once. Otherwise starts PROGRAM.
+ready=/tmp/osb-ready/${1##*/}
+if [ -e "$ready" ]; then
+    read -r window <"$ready"
+    rm "$ready"
+    [ "$1" != xterm ] || echo >/tmp/osb-ready/shell &
+    # The window has the size for a big screen. osb-agent says when the screen is small.
+    fit=
+    [ ! -e /tmp/osb-small ] || fit=maximize
+    icesh -w "$window" unskip $fit unhide raise activate && [ $# = 1 ] && exit
+fi
+exec "$@"

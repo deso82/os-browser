@@ -24,7 +24,7 @@ async function menuPrograms(edition) {
         .catch(() => readFile(path("image/overlay/etc/X11/icewm/menu"), "utf8"));
     // prog "Name" icon command arguments
     // Games may answer the first signal with "Do you want to quit?", hence "-k".
-    return [...menu.matchAll(/^prog "[^"]*" \S+ (.+)$/gm)].map(match => match[1])
+    return [...menu.matchAll(/^prog "[^"]*" \S+ (.+)$/gm)].map(match => match[1].replace(/^osb-open /, ""))
         .map(command => `DISPLAY=:0 timeout -k 3 ${SECONDS_PER_PROGRAM} ${command}`);
 }
 
