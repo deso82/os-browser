@@ -1,2 +1,2 @@
-key "Alt+Ctrl+t" xterm
-key "Alt+Ctrl+e" pcmanfm
+key "Alt+Ctrl+t" osb-open xterm
+key "Alt+Ctrl+e" osb-open pcmanfm

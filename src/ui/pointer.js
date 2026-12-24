@@ -175,8 +175,10 @@ export function createTrackpad(mouse, bounds) {
 /**
  * @param {HTMLElement} element the screen of the guest
  * @param {() => boolean} asTrackpad asked at every new touch
+ * @param {HTMLElement} pointer shows where the trackpad's pointer is; inside the element
  */
-export function enableTouch(element, asTrackpad) {
+export function enableTouch(element, asTrackpad, pointer) {
+    pointer.style.left = pointer.style.top = "50%"; // Where the trackpad starts.
     /** @param {string} type @param {Point} point @param {number} [button] */
     function send(type, point, button = 0) {
         const event = new MouseEvent(type, {
@@ -196,7 +198,16 @@ export function enableTouch(element, asTrackpad) {
         },
     });
     const direct = createGestures(mouse);
-    const trackpad = createTrackpad(mouse, () => element.getBoundingClientRect());
+    const bounds = () => element.getBoundingClientRect();
+    const trackpad = createTrackpad({
+        ...mouse,
+        move(point) {
+            const { left, top, width, height } = bounds();
+            pointer.style.left = `${100 * (point.x - left) / width}%`;
+            pointer.style.top = `${100 * (point.y - top) / height}%`;
+            mouse.move(point);
+        },
+    }, bounds);
     let gestures = direct;
     /** @param {TouchEvent} event */
     const points = event => Array.from(event.touches, touch => ({ x: touch.clientX, y: touch.clientY }));

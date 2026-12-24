@@ -239,6 +239,16 @@ def start_desktop():
         time.sleep(0.5)
 
 
+def prepare_windows(programs):
+    """Opens a hidden window of each program for the snapshot; see osb-prepare."""
+    icewm = subprocess.run(["pgrep", "-x", "icewm"], capture_output=True, text=True, check=True).stdout.split()[0]
+    # As if started from the taskbar, on the same session bus.
+    with open(f"/proc/{icewm}/environ") as file:
+        env = dict(entry.split("=", 1) for entry in file.read().split("\0") if entry)
+    subprocess.run(["runuser", "-u", "user", "--", "osb-prepare", *programs], env=env, cwd=HOME, check=True,
+                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+
+
 def x(*command):
     """Runs an X client and returns its output."""
     result = subprocess.run(command, env={**os.environ, "DISPLAY": ":0"}, capture_output=True, text=True, timeout=30)
@@ -260,6 +270,12 @@ def resize_desktop(width, height):
         x("xrandr", "--newmode", mode, f"{clock:.2f}", *map(str, columns + rows))
         x("xrandr", "--addmode", output, mode)
     x("xrandr", "--output", output, "--mode", mode)
+    # For osb-open.
+    if width < 760:
+        with open("/tmp/osb-small", "w"):
+            pass
+    elif os.path.exists("/tmp/osb-small"):
+        os.unlink("/tmp/osb-small")
     # The emulator only shows what is drawn after the change.
     x("xrefresh")
 
@@ -349,6 +365,7 @@ COMMANDS = {
     "shrink": shrink,
     "warm_up": warm_up,
     "start_desktop": start_desktop,
+    "prepare_windows": prepare_windows,
     "resize_desktop": resize_desktop,
     "keyboard_layout": keyboard_layout,
     "set_clipboard": set_clipboard,

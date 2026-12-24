@@ -82,16 +82,31 @@ export function createScreen({ guest, screen, area, bar }) {
     } catch {
         // No storage allowed.
     }
+    // The same choice, always in sight.
+    const button = /** @type {HTMLElement} */ (document.getElementById("trackpad-button"));
+    const pointer = /** @type {HTMLElement} */ (document.getElementById("pointer"));
+    const showTrackpad = () => {
+        button.setAttribute("aria-pressed", String(option.checked));
+        pointer.hidden = !option.checked;
+    };
+    button.addEventListener("pointerdown", event => event.preventDefault());
+    button.addEventListener("click", () => {
+        option.click();
+        button.blur(); // Or the keys do not reach Debian.
+    });
     option.addEventListener("change", () => {
+        showTrackpad();
         try {
             localStorage.setItem(TRACKPAD_KEY, option.checked ? "on" : "off");
         } catch {
             // Off again next time.
         }
     });
-    // Only touch screens need it.
-    /** @type {HTMLElement} */ (option.parentElement).hidden = !matchMedia("(pointer: coarse)").matches;
-    enableTouch(screen, () => option.checked);
+    // Only touch screens need it, also those of devices with a mouse.
+    const touch = matchMedia("(any-pointer: coarse)").matches;
+    /** @type {HTMLElement} */ (option.parentElement).hidden = button.hidden = !touch;
+    if (touch) showTrackpad();
+    enableTouch(screen, () => option.checked && touch, pointer);
     const typing = createTyping(guest);
     area.append(typing.input);
 

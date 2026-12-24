@@ -137,9 +137,15 @@ test("the screen works as a trackpad if the user wants", async ({ page, isMobile
     const option = page.getByRole("checkbox", { name: "Use the screen as a trackpad" });
     const close = page.locator("#files").getByRole("button", { name: "Close" });
     await filesButton.click();
-    if (!isMobile) return expect(option).toBeHidden();
+    const button = page.locator("#trackpad-button");
+    const pointer = page.locator("#pointer");
+    if (!isMobile) {
+        await expect(button).toBeHidden();
+        return expect(option).toBeHidden();
+    }
     await expect(option).not.toBeChecked();
     await close.click();
+    await expect(pointer).toBeHidden();
 
     /** Taps near a corner and returns where the click arrives, as parts of the screen. */
     const tap = async () => {
@@ -156,13 +162,18 @@ test("the screen works as a trackpad if the user wants", async ({ page, isMobile
     };
     expect(await tap()).toEqual(["0.2", "0.2"]);
 
-    await filesButton.click();
-    await option.check();
-    await close.click();
+    // The button on the screen and the one under Files are the same choice.
+    await button.tap();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    await expect(pointer).toBeVisible();
     expect(await tap()).toEqual(["0.5", "0.5"]);
 
     await page.reload();
     await expect(filesButton).toBeEnabled();
+    await expect(pointer).toBeVisible();
     await filesButton.click();
     await expect(option).toBeChecked();
+    await option.uncheck();
+    await expect(pointer).toBeHidden();
+    await expect(button).toHaveAttribute("aria-pressed", "false");
 });

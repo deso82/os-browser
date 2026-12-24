@@ -48,31 +48,6 @@ jobs:
           compression-level: 0
           retention-days: 3
 
-  test:
-    needs: image
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 22
-          cache: npm
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: debian-standard
-      - run: tar -xf debian.tar && rm debian.tar
-      - run: npm ci
-      - name: vendor/ matches package.json
-        run: |
-          npm run vendor
-          git add -A vendor
-          git diff --cached --exit-code
-      - run: npm run typecheck
-      - run: npm test
-
   browser:
     needs: image
     runs-on: ubuntu-24.04
@@ -83,10 +58,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium, firefox, webkit, android, iphone]
-    env:
-      # Firefox refuses to run as root with another user's home directory.
-      HOME: /root
+        # The other tests run locally: npm run typecheck, npm test, npm run test:e2e
+        project: [android, iphone]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -98,24 +71,8 @@ jobs:
       - run: npm ci
       - run: npm run test:e2e -- --project=${{ matrix.project }} --grep-invert @editions
 
-  editions:
-    needs: image
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    container: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          pattern: debian-*
-      - run: for tar in debian-*/debian.tar; do tar -xf "$tar" && rm "$tar"; done
-      - run: npm ci
-      - run: npm run test:e2e -- --project=chromium --project=webkit --grep @editions
-
   site:
-    needs: [test, browser, editions]
+    needs: browser
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15

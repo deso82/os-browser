@@ -361,7 +361,10 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - Copy and paste go through `osb-agent` (`set_clipboard`, `get_clipboard`, using `xclip`). Pasting sends Shift+Insert.
 - Linux drops keystrokes that arrive in bursts, so text from on-screen keyboards is sent one key at a time. The first
   key press sets up X's keyboard and takes seconds, so the snapshot already includes one.
-- A first program start takes some seconds (`xterm` with a bitmap font is about 6 s). Running programs before the snapshot would double its size, so it is not done.
+- A first program start takes 15 to 40 s, nearly all of it for code that v86 has not compiled yet; reading files matters little.
+  So the desktop snapshot of the standard edition holds one hidden window of each taskbar program (`osb-prepare`), which
+  `osb-open` shows at the first click: 3 to 7 s until it can be used. A second window starts the program as usual.
+  This makes the snapshot about 15 MB larger. Not done for the other editions yet.
 
 **M7 as built** (before M5 and M6)
 
