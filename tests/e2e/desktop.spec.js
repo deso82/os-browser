@@ -150,15 +150,16 @@ test("the screen works as a trackpad if the user wants", async ({ page, isMobile
     /** Taps near a corner and returns where the click arrives, as parts of the screen. */
     const tap = async () => {
         const box = await page.locator("#screen").boundingBox();
-        const click = page.evaluate(() => new Promise(resolve => {
+        // Listens before the tap: at the same time, a busy page can miss it.
+        await page.evaluate(() => void (window.clicked = new Promise(resolve => {
             const screen = document.querySelector("#screen");
             screen.addEventListener("mousedown", event => {
                 const { left, top, width, height } = screen.getBoundingClientRect();
                 resolve([(event.clientX - left) / width, (event.clientY - top) / height].map(part => part.toFixed(1)));
             }, { once: true });
-        }));
+        })));
         await page.touchscreen.tap(box.x + box.width * 0.2, box.y + box.height * 0.2);
-        return click;
+        return page.evaluate(() => window.clicked);
     };
     expect(await tap()).toEqual(["0.2", "0.2"]);
 
@@ -173,6 +174,8 @@ test("the screen works as a trackpad if the user wants", async ({ page, isMobile
     await expect(pointer).toBeVisible();
     await filesButton.click();
     await expect(option).toBeChecked();
+    // Once the files are listed, nothing moves any more.
+    await expect(page.locator("#files-upload")).toBeEnabled();
     await option.uncheck();
     await expect(pointer).toBeHidden();
     await expect(button).toHaveAttribute("aria-pressed", "false");
