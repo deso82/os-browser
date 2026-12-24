@@ -409,7 +409,8 @@ async function main() {
         rememberChoice({ edition, mode });
         location.replace(location.pathname);
     };
-    preload(edition).catch(error => console.warn("Cannot fetch programs ahead.", error));
+    // Leaving the page stops this. Programs fetch what is missing themselves.
+    preload(edition).catch(() => {});
     running.request("list_tools").then(tools => createTools({ edition, tools, restart })).catch(console.warn);
 
     const select = /** @type {HTMLSelectElement} */ (element("edition-select"));

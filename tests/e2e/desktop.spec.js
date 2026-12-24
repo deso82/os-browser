@@ -83,15 +83,17 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
         await expectFile("typed.txt", 8_000);
     }).toPass();
 
-    // From outside to inside. The shell waits for Enter after pasted text.
+    // From outside to inside. The shell waits for Enter after pasted text. On a slow machine the
+    // text takes seconds to arrive, so what follows presses Enter until the command has run.
     const paste = async text => {
         await page.evaluate(value => window.device = value, text);
         await page.getByRole("button", { name: "Paste" }).click();
-        await page.waitForTimeout(2_000);
-        await page.keyboard.press("Enter");
     };
     await paste("echo pasted-$((40+2)) \"è\" > pasted.txt");
-    await expect(() => expectFile("pasted.txt", 3_000)).toPass();
+    await expect(async () => {
+        await page.keyboard.press("Enter");
+        await expectFile("pasted.txt", 3_000);
+    }).toPass();
     for (const [name, content] of [["typed.txt", "os-browser\n"], ["pasted.txt", "pasted-42 è\n"]]) {
         await page.locator("#files-button").click();
         const download = page.waitForEvent("download");
@@ -107,6 +109,8 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
     // From inside to outside: a program in the guest offers text.
     await paste("clear; printf 'from inside' | xclip");
     await expect(async () => {
+        await page.keyboard.press("Enter");
+        await page.waitForTimeout(1_000);
         await page.getByRole("button", { name: "Copy" }).click();
         expect(await page.evaluate(() => window.device)).toBe("from inside");
     }).toPass();
