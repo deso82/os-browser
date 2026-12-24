@@ -2,7 +2,7 @@
 //
 //   tap: click    long press: right click    drag: drag    two fingers: scroll
 //
-// As a trackpad, a finger moves the pointer from where it is, and taps click there.
+// On the trackpad, a finger moves the pointer from where it is, and taps click there.
 //   tap, then tap and move: drag
 
 const LONG_PRESS_MS = 550;
@@ -90,7 +90,6 @@ export function createGestures(mouse) {
 /**
  * @param {Mouse} mouse
  * @param {() => {left: number, top: number, width: number, height: number}} bounds of the screen
- * @returns {ReturnType<typeof createGestures>}
  */
 export function createTrackpad(mouse, bounds) {
     /** @type {"idle" | "pressed" | "armed" | "moving" | "dragging" | "scrolling" | "done"} */
@@ -127,6 +126,14 @@ export function createTrackpad(mouse, bounds) {
     }
 
     return {
+        /** Follows a pointer that was moved by other means. @param {Point} point */
+        place(point) {
+            const { left, top, width, height } = bounds();
+            cursor = { x: (point.x - left) / width, y: (point.y - top) / height };
+        },
+        /** The buttons below the trackpad. @param {number} button @param {boolean} down */
+        press: (button, down) => mouse.button(button, down, at()),
+        /** @param {Point[]} points */
         start(points) {
             clearTimeout(timer);
             if (points.length > 1) {
@@ -145,6 +152,7 @@ export function createTrackpad(mouse, bounds) {
                 }, LONG_PRESS_MS);
             }
         },
+        /** @param {Point[]} points */
         move(points) {
             const finger = points[0];
             if (state === "scrolling") {
@@ -162,6 +170,7 @@ export function createTrackpad(mouse, bounds) {
             }
             if (state === "moving" || state === "dragging") follow(finger);
         },
+        /** @param {number} remaining */
         end(remaining) {
             clearTimeout(timer);
             if (state === "pressed" || state === "armed") click(0);
@@ -174,9 +183,10 @@ export function createTrackpad(mouse, bounds) {
 
 /**
  * @param {HTMLElement} element the screen of the guest
- * @param {() => boolean} asTrackpad asked at every new touch
+ * @param {HTMLElement} pad the surface of the trackpad
+ * @param {HTMLElement[]} buttons left and right
  */
-export function enableTouch(element, asTrackpad) {
+export function enableTouch(element, pad, buttons) {
     /** @param {string} type @param {Point} point @param {number} [button] */
     function send(type, point, button = 0) {
         const event = new MouseEvent(type, {
@@ -195,11 +205,16 @@ export function enableTouch(element, asTrackpad) {
             element.dispatchEvent(event);
         },
     });
-    const direct = createGestures(mouse);
     const trackpad = createTrackpad(mouse, () => element.getBoundingClientRect());
-    let gestures = direct;
+    const direct = createGestures({
+        ...mouse,
+        move(point) {
+            trackpad.place(point);
+            mouse.move(point);
+        },
+    });
     /** @param {TouchEvent} event */
-    const points = event => Array.from(event.touches, touch => ({ x: touch.clientX, y: touch.clientY }));
+    const points = event => Array.from(event.targetTouches, touch => ({ x: touch.clientX, y: touch.clientY }));
     /** @param {(event: TouchEvent) => void} handler */
     const handle = handler => (/** @type {TouchEvent} */ event) => {
         // Neither the browser (scrolling, own mouse events) nor v86 (moves only) may act on touches.
@@ -208,11 +223,20 @@ export function enableTouch(element, asTrackpad) {
         handler(event);
     };
     const options = { passive: false };
-    element.addEventListener("touchstart", handle(event => {
-        if (event.touches.length === 1) gestures = asTrackpad() ? trackpad : direct;
-        gestures.start(points(event));
-    }), options);
-    element.addEventListener("touchmove", handle(event => gestures.move(points(event))), options);
-    element.addEventListener("touchend", handle(event => gestures.end(event.touches.length)), options);
-    element.addEventListener("touchcancel", handle(event => gestures.end(event.touches.length)), options);
+    for (const [target, gestures] of /** @type {const} */ ([[element, direct], [pad, trackpad]])) {
+        target.addEventListener("touchstart", handle(event => gestures.start(points(event))), options);
+        target.addEventListener("touchmove", handle(event => gestures.move(points(event))), options);
+        for (const type of /** @type {const} */ (["touchend", "touchcancel"])) {
+            target.addEventListener(type, handle(event => gestures.end(event.targetTouches.length)), options);
+        }
+    }
+    // Held down while another finger moves on the trackpad, they drag.
+    buttons.forEach((target, index) => {
+        const button = index * 2;
+        target.addEventListener("touchstart", handle(() => trackpad.press(button, true)), options);
+        target.addEventListener("touchmove", handle(() => {}), options);
+        for (const type of /** @type {const} */ (["touchend", "touchcancel"])) {
+            target.addEventListener(type, handle(() => trackpad.press(button, false)), options);
+        }
+    });
 }

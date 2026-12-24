@@ -32,7 +32,14 @@
   <button id="bar-handle" class="handle" type="button" aria-controls="bar"></button>
   <p id="status" role="status">Loading…</p>
   <main id="terminal"></main>
-  <main id="desktop" hidden><div id="screen"><div></div><canvas></canvas></div></main>
+  <main id="desktop-area" hidden>
+    <div id="desktop"><div id="screen"><div></div><canvas></canvas></div></div>
+    <div id="pad" role="group" aria-label="Trackpad" hidden>
+      <div id="pad-surface">Trackpad</div>
+      <button type="button">Left</button>
+      <button type="button">Right</button>
+    </div>
+  </main>
   <p id="notice" role="status" hidden></p>
   <button id="keys-handle" class="handle" type="button" aria-controls="keys"></button>
   <div id="keys" role="toolbar" aria-label="Terminal keys"></div>
@@ -63,7 +70,7 @@
     <div class="actions">
       <button id="backup-export" type="button">Export backup</button>
       <button id="backup-import" type="button">Import backup</button>
-      <label hidden><input id="trackpad" type="checkbox"> Use the screen as a trackpad</label>
+      <label hidden><input id="trackpad" type="checkbox"> Show a trackpad</label>
       <button id="edition" type="button">Change edition</button>
       <button id="tools-button" type="button" hidden>Choose tools</button>
       <button id="erase" type="button" class="danger">Erase everything</button>

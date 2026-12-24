@@ -7,7 +7,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 cp -r --no-preserve=ownership,mode "$here/overlay/." "$root/"
 [ ! -d "$here/editions/$2" ] || cp -r --no-preserve=ownership,mode "$here/editions/$2/." "$root/"
 chmod 440 "$root/etc/sudoers.d/os-browser"
-chmod 755 "$root/usr/local/sbin/osb-agent" "$root/usr/local/bin/osb-session" "$root/etc/X11/icewm/startup"
+chmod 755 "$root/usr/local/sbin/osb-agent" "$root/usr/local/bin/osb-session" "$root/usr/local/bin/osb-open" \
+    "$root/etc/X11/icewm/startup"
 chroot "$root" systemctl enable osb-agent.service >/dev/null 2>&1
 
 echo 'en_US.UTF-8 UTF-8' >>"$root/etc/locale.gen"
@@ -33,6 +34,8 @@ done
 chroot "$root" systemctl mask networking.service ifupdown-pre.service modprobe@.service \
     dev-hugepages.mount dev-mqueue.mount sys-kernel-debug.mount sys-kernel-tracing.mount \
     sys-kernel-config.mount sys-fs-fuse-connections.mount >/dev/null 2>&1
+
+chroot "$root" /usr/lib/i386-linux-gnu/glib-2.0/glib-compile-schemas /usr/share/glib-2.0/schemas
 
 chroot "$root" update-initramfs -u
 

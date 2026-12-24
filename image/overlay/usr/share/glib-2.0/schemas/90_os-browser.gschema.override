@@ -1,0 +1,3 @@
+# The first window of Mousepad is hidden; see osb-agent. A tab in it would not be seen.
+[org.xfce.mousepad.preferences.window]
+opening-mode='window'

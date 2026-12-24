@@ -121,3 +121,20 @@ test("as a trackpad, a finger moves the pointer and taps click where it is", () 
     assert.deepEqual(log, ["move 180,150", "down0 180,150", "move 299.7,150", "up0 299.7,150"]);
     mock.timers.reset();
 });
+
+test("the trackpad's buttons press where the pointer is, also after a touch on the screen", () => {
+    /** @type {string[]} */
+    const log = [];
+    const trackpad = createTrackpad({
+        move: ({ x, y }) => log.push(`move ${Math.round(x)},${Math.round(y)}`),
+        button: (button, down, { x, y }) => log.push(`${down ? "down" : "up"}${button} ${Math.round(x)},${Math.round(y)}`),
+        wheel: () => {},
+    }, () => ({ left: 0, top: 0, width: 300, height: 300 }));
+    trackpad.place({ x: 60, y: 90 });
+    trackpad.press(0, true);
+    trackpad.start([{ x: 10, y: 10 }]);
+    trackpad.move([{ x: 30, y: 10 }]);
+    trackpad.end(0);
+    trackpad.press(0, false);
+    assert.deepEqual(log, ["down0 60,90", "move 60,90", "move 90,90", "up0 90,90"]);
+});

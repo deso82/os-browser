@@ -130,39 +130,49 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
     expect(crashes).toEqual([]);
 });
 
-test("the screen works as a trackpad if the user wants", async ({ page, isMobile }) => {
+test("shows a trackpad if the user wants", async ({ page, isMobile }) => {
     await page.goto("./?mode=desktop");
     const filesButton = page.locator("#files-button");
     await expect(filesButton).toBeEnabled();
-    const option = page.getByRole("checkbox", { name: "Use the screen as a trackpad" });
-    const close = page.locator("#files").getByRole("button", { name: "Close" });
+    const option = page.getByRole("checkbox", { name: "Show a trackpad" });
+    const pad = page.getByRole("group", { name: "Trackpad" });
     await filesButton.click();
     if (!isMobile) return expect(option).toBeHidden();
     await expect(option).not.toBeChecked();
-    await close.click();
+    await expect(pad).toBeHidden();
+    await option.check();
+    await page.locator("#files").getByRole("button", { name: "Close" }).click();
+    await expect(pad).toBeVisible();
 
-    /** Taps near a corner and returns where the click arrives, as parts of the screen. */
-    const tap = async () => {
-        const box = await page.locator("#screen").boundingBox();
+    // The screen and the trackpad fit on the page without covering each other.
+    const surface = await page.locator("#pad-surface").boundingBox();
+    const screen = await page.locator("#screen").boundingBox();
+    expect(surface.height).toBeGreaterThan(80);
+    expect(screen.y + screen.height).toBeLessThanOrEqual(surface.y);
+    const bottom = await pad.boundingBox();
+    expect(bottom.y + bottom.height).toBeLessThanOrEqual(page.viewportSize().height);
+
+    /** Does something and returns the button and the place of the click that arrives, as parts of the screen. */
+    const clickBy = async action => {
         const click = page.evaluate(() => new Promise(resolve => {
-            const screen = document.querySelector("#screen");
-            screen.addEventListener("mousedown", event => {
-                const { left, top, width, height } = screen.getBoundingClientRect();
-                resolve([(event.clientX - left) / width, (event.clientY - top) / height].map(part => part.toFixed(1)));
+            const element = document.querySelector("#screen");
+            element.addEventListener("mousedown", event => {
+                const { left, top, width, height } = element.getBoundingClientRect();
+                resolve([event.button, ...[(event.clientX - left) / width, (event.clientY - top) / height].map(part => part.toFixed(1))]);
             }, { once: true });
         }));
-        await page.touchscreen.tap(box.x + box.width * 0.2, box.y + box.height * 0.2);
+        await action();
         return click;
     };
-    expect(await tap()).toEqual(["0.2", "0.2"]);
-
-    await filesButton.click();
-    await option.check();
-    await close.click();
-    expect(await tap()).toEqual(["0.5", "0.5"]);
+    const tapPad = () => page.locator("#pad-surface").tap();
+    expect(await clickBy(tapPad)).toEqual([0, "0.5", "0.5"]);
+    // A tap on the screen itself still clicks there, and the trackpad goes on from there.
+    const place = { x: screen.width * 0.2, y: screen.height * 0.2 };
+    expect(await clickBy(() => page.locator("#screen").tap({ position: place }))).toEqual([0, "0.2", "0.2"]);
+    expect(await clickBy(tapPad)).toEqual([0, "0.2", "0.2"]);
+    expect(await clickBy(() => pad.getByRole("button", { name: "Right" }).tap())).toEqual([2, "0.2", "0.2"]);
 
     await page.reload();
     await expect(filesButton).toBeEnabled();
-    await filesButton.click();
-    await expect(option).toBeChecked();
+    await expect(pad).toBeVisible();
 });

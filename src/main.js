@@ -270,7 +270,7 @@ async function showDesktop(guest, screen, start) {
         guest.sendCodes([0x2a, 0xaa]); // As in image/make-state.mjs.
     }
     element("terminal").hidden = true;
-    element("desktop").hidden = false;
+    element("desktop-area").hidden = false;
     showStatus("");
     const { resize } = createScreen({ guest, screen, area: element("desktop"), bar: element("keys") });
     await resize();

@@ -9,8 +9,8 @@ prog "Tangram" /usr/share/icons/hicolor/32x32/apps/gtans.png /usr/games/gtans
 prog "Chess" - /usr/games/xboard -fcp /usr/games/gnuchess
 prog "Turtle (Python)" - xterm -T Turtle -e python3 -i /usr/local/share/os-browser/turtle-start.py
 separator
-prog "Files" /usr/share/icons/Adwaita/24x24/legacy/system-file-manager.png pcmanfm
-prog "Text editor" /usr/share/icons/Adwaita/24x24/legacy/accessories-text-editor.png mousepad
+prog "Files" /usr/share/icons/Adwaita/24x24/legacy/system-file-manager.png osb-open pcmanfm
+prog "Text editor" /usr/share/icons/Adwaita/24x24/legacy/accessories-text-editor.png osb-open mousepad
 menu "Keyboard layout" folder {
     prog "English (US)" - setxkbmap us
     prog "English (UK)" - setxkbmap gb

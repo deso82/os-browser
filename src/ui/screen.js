@@ -82,7 +82,12 @@ export function createScreen({ guest, screen, area, bar }) {
     } catch {
         // No storage allowed.
     }
+    const pad = /** @type {HTMLElement} */ (document.getElementById("pad"));
+    const touch = matchMedia("(pointer: coarse)").matches;
+    const showPad = () => pad.hidden = !(touch && option.checked);
+    showPad();
     option.addEventListener("change", () => {
+        showPad();
         try {
             localStorage.setItem(TRACKPAD_KEY, option.checked ? "on" : "off");
         } catch {
@@ -90,8 +95,8 @@ export function createScreen({ guest, screen, area, bar }) {
         }
     });
     // Only touch screens need it.
-    /** @type {HTMLElement} */ (option.parentElement).hidden = !matchMedia("(pointer: coarse)").matches;
-    enableTouch(screen, () => option.checked);
+    /** @type {HTMLElement} */ (option.parentElement).hidden = !touch;
+    enableTouch(screen, /** @type {HTMLElement} */ (pad.firstElementChild), Array.from(pad.querySelectorAll("button")));
     const typing = createTyping(guest);
     area.append(typing.input);
 
@@ -125,7 +130,7 @@ export function createScreen({ guest, screen, area, bar }) {
     }
 
     // Touch typing is sent as if from a US keyboard, so the layout only follows real keyboards.
-    const layout = matchMedia("(pointer: coarse)").matches ? "us" : layoutFor(navigator.language);
+    const layout = touch ? "us" : layoutFor(navigator.language);
     if (layout !== "us") guest.request("keyboard_layout", { layout }).catch(console.warn);
 
     return { fit, resize: resizeGuest };

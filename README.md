@@ -12,11 +12,11 @@ seconds. Add `?boot` to the address to watch a real boot instead.
   - **Kids:** Tux Paint, TuxMath, Tux Typing, chess, memory, puzzles and Python's turtle, without sound. It has its own
     home folder and no chat or network. It is not a lock: anyone can change the edition.
 - **Change edition:** with the selector in the top bar on wide screens, or with **Files → Change edition**.
-- **Trackpad:** on a touch screen, tick **Files → Use the screen as a trackpad** on the desktop. A finger then moves the pointer;
-  tap to click, hold for a right click, tap and then tap-and-move to drag.
+- **Trackpad:** on a touch screen, tick **Files → Show a trackpad** on the desktop. Slide a finger on it to move the pointer, tap to
+  click, tap and slide to drag, and use two fingers to scroll. It has a left and a right button, and you can still tap the screen.
 - **More room:** the top and bottom bars are hidden; the small arrow at each edge shows and hides them.
-- **Faster programs:** after the start, the files of common programs are fetched in the background (up to 50 MB; not when
-  the browser asks to save data), so they open without waiting for the network.
+- **Faster programs:** the desktop starts with the main programs already open but hidden, so the first click shows them within
+  seconds. The files of other common programs are fetched in the background (up to 50 MB; not when the browser asks to save data).
 - **Choose tools:** in the Developer and Kids editions, **Files → Choose tools** removes what you do not need from the menu
   and the command line. Tick it again to get it back.
 - **Terminal or desktop:** you choose on the first visit, and the button at the top switches (this restarts the machine).

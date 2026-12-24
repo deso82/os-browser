@@ -397,6 +397,9 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
   never downloaded anyway.
 - `make-state.mjs` runs common programs and lists the files they read in `preload.json`. The page fetches these (up to 50 MB)
   after the start. On a slow connection this halves the first start of Node.js and Ruby; the rest is the emulated processor.
+- Most of the time to open a program goes into running new code for the first time, before v86 has translated it. So the desktop
+  snapshot holds hidden windows of the main programs, and their files in memory; `osb-open` shows each one once. After a home folder
+  is restored, `osb-agent` replaces those with outdated settings. JWM was tried instead of IceWM: programs opened no faster.
 - Switching the edition replaces the files kept for offline use.
 - 64-bit is not possible: v86 has no 64-bit extensions. This also rules out VS Code and VSCodium.
 

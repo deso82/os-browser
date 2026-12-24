@@ -1,2 +1,2 @@
 prog "Tux Paint" /usr/share/pixmaps/tuxpaint.png tuxpaint
-prog "Files" /usr/share/icons/Adwaita/24x24/legacy/system-file-manager.png pcmanfm
+prog "Files" /usr/share/icons/Adwaita/24x24/legacy/system-file-manager.png osb-open pcmanfm

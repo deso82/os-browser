@@ -10,6 +10,12 @@ import { path, startNodeGuest } from "./guest.mjs";
 import { findPreload } from "./preload.mjs";
 
 const TIMEOUT_MS = 20 * 60_000;
+/** Programs that are already open in the snapshot, but hidden; see osb-agent. */
+const PREPARED = {
+    standard: { programs: ["pcmanfm", "mousepad", "xterm"] },
+    dev: { programs: ["pcmanfm", "mousepad", "xterm", "geany"] },
+    kids: { programs: ["pcmanfm", "mousepad"], read: ["tuxpaint"] },
+};
 const start = Date.now();
 const log = text => console.log(`${Math.round((Date.now() - start) / 1000)} s: ${text}`);
 
@@ -27,8 +33,8 @@ setTimeout(() => {
 await guest.waitFor(PROMPT);
 log("booted");
 const states = {};
-async function save(mode) {
-    await guest.request("shrink", {}, TIMEOUT_MS);
+async function save(mode, options = {}) {
+    await guest.request("shrink", options, TIMEOUT_MS);
     await guest.emulator.stop();
     states[mode] = new Uint8Array(await guest.emulator.save_state());
     log(`${mode} saved`);
@@ -43,7 +49,11 @@ log("desktop started");
 // typed meanwhile. Press Shift once, so this has already happened.
 guest.emulator.keyboard_send_scancodes([0x2a, 0xaa]);
 await new Promise(resolve => setTimeout(resolve, 8_000));
-await save("desktop");
+// Empties the memory first, so that only the files of these programs stay in it.
+await guest.request("shrink", {}, TIMEOUT_MS);
+await guest.request("prepare_programs", PREPARED[edition], TIMEOUT_MS);
+log("programs prepared");
+await save("desktop", { keep_files: true });
 await guest.emulator.run();
 const preload = await findPreload(guest, edition);
 await writeFile(path(editionFile("debian/preload.json", edition)), JSON.stringify(preload) + "\n");

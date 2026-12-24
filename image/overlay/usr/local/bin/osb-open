@@ -1,0 +1,11 @@
+#!/bin/sh
+# osb-open PROGRAM [ARGUMENT]...
+# Shows the window of the program that osb-agent has opened ahead and hidden. Each
+# one can be shown once; after that, this starts the program.
+ready="/tmp/os-browser-ready/$1"
+if [ -e "$ready" ]; then
+    id=$(cat "$ready")
+    rm -f "$ready"
+    icesh -w "$id" unhide activate && exit
+fi
+exec "$@"
