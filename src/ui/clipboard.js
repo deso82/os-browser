@@ -63,9 +63,9 @@ export function createClipboardButtons({ copyButton, pasteButton, clipboard, not
         if (text) await clipboard.paste(text);
         else notify("Nothing to paste");
     });
-    // Keep the focus and the selection.
+    // Keep the focus and the selection. Not "pointerdown": Safari would drop the click of a tap.
     for (const button of [copyButton, pasteButton]) {
-        button.addEventListener("pointerdown", event => event.preventDefault());
+        button.addEventListener("mousedown", event => event.preventDefault());
     }
     return { copy };
 }

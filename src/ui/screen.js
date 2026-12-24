@@ -89,7 +89,7 @@ export function createScreen({ guest, screen, area, bar }) {
         button.setAttribute("aria-pressed", String(option.checked));
         pointer.hidden = !option.checked;
     };
-    button.addEventListener("pointerdown", event => event.preventDefault());
+    button.addEventListener("mousedown", event => event.preventDefault());
     button.addEventListener("click", () => {
         option.click();
         button.blur(); // Or the keys do not reach Debian.
@@ -118,7 +118,7 @@ export function createScreen({ guest, screen, area, bar }) {
         button.textContent = label;
         button.setAttribute("aria-label", name);
         // Keep the focus, or the on-screen keyboard closes.
-        button.addEventListener("pointerdown", event => event.preventDefault());
+        button.addEventListener("mousedown", event => event.preventDefault());
         button.addEventListener("click", () => action(button));
         bar.append(button);
     }

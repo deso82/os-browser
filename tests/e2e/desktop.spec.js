@@ -1,5 +1,5 @@
 import { expect as impatient } from "@playwright/test";
-import { test } from "./bars.js";
+import { press, test } from "./bars.js";
 
 const expect = impatient.configure({ timeout: 60_000 });
 
@@ -65,7 +65,7 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
     const type = async () => {
         // At the pace of a fast typist: the desktop drops keys that come faster.
         if (!isMobile) return page.keyboard.type(command, { delay: 30 });
-        await page.getByRole("button", { name: "Keyboard" }).click();
+        await press(page.getByRole("button", { name: "Keyboard" }), isMobile);
         // As on-screen keyboards do: text without key presses, and words that get corrected.
         await page.locator("#typing").evaluate((input, typed) => {
             const start = input.value;
@@ -74,7 +74,7 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
                 input.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: text }));
             }
         }, command);
-        await page.getByRole("button", { name: "Keyboard" }).click();
+        await press(page.getByRole("button", { name: "Keyboard" }), isMobile);
     };
     // Keys pressed before the new window has the focus are lost, so try again.
     await expect(async () => {
@@ -87,7 +87,7 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
     // text takes seconds to arrive, so what follows presses Enter until the command has run.
     const paste = async text => {
         await page.evaluate(value => window.device = value, text);
-        await page.getByRole("button", { name: "Paste" }).click();
+        await press(page.getByRole("button", { name: "Paste" }), isMobile);
     };
     await paste("echo pasted-$((40+2)) \"è\" > pasted.txt");
     await expect(async () => {
@@ -111,7 +111,7 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
     await expect(async () => {
         await page.keyboard.press("Enter");
         await page.waitForTimeout(1_000);
-        await page.getByRole("button", { name: "Copy" }).click();
+        await press(page.getByRole("button", { name: "Copy" }), isMobile);
         expect(await page.evaluate(() => window.device)).toBe("from inside");
     }).toPass();
 
@@ -150,15 +150,16 @@ test("the screen works as a trackpad if the user wants", async ({ page, isMobile
     /** Taps near a corner and returns where the click arrives, as parts of the screen. */
     const tap = async () => {
         const box = await page.locator("#screen").boundingBox();
-        const click = page.evaluate(() => new Promise(resolve => {
+        // Listens before the tap: at the same time, a busy page can miss it.
+        await page.evaluate(() => void (window.clicked = new Promise(resolve => {
             const screen = document.querySelector("#screen");
             screen.addEventListener("mousedown", event => {
                 const { left, top, width, height } = screen.getBoundingClientRect();
                 resolve([(event.clientX - left) / width, (event.clientY - top) / height].map(part => part.toFixed(1)));
             }, { once: true });
-        }));
+        })));
         await page.touchscreen.tap(box.x + box.width * 0.2, box.y + box.height * 0.2);
-        return click;
+        return page.evaluate(() => window.clicked);
     };
     expect(await tap()).toEqual(["0.2", "0.2"]);
 
@@ -173,6 +174,8 @@ test("the screen works as a trackpad if the user wants", async ({ page, isMobile
     await expect(pointer).toBeVisible();
     await filesButton.click();
     await expect(option).toBeChecked();
+    // Once the files are listed, nothing moves any more.
+    await expect(page.locator("#files-upload")).toBeEnabled();
     await option.uncheck();
     await expect(pointer).toBeHidden();
     await expect(button).toHaveAttribute("aria-pressed", "false");

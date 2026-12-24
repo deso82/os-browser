@@ -32,12 +32,12 @@ test("starts from the snapshot and runs commands", async ({ page, isMobile }) =>
         // Ctrl+C before the program has started would miss it.
         await type(page, "sh -c 'echo star''ted; exec cat'\n");
         await expect(screen).toContainText("started");
-        await keys.getByRole("button", { name: "Ctrl" }).click();
+        await keys.getByRole("button", { name: "Ctrl" }).tap();
         await page.keyboard.type("c");
         // The keys below are for the shell, so wait until it is back.
         await expect(screen).toContainText(/\^C.*user@os-browser/);
-        await keys.getByRole("button", { name: "Up" }).click();
-        await keys.getByRole("button", { name: "Up" }).click();
+        await keys.getByRole("button", { name: "Up" }).tap();
+        await keys.getByRole("button", { name: "Up" }).tap();
         await page.keyboard.type("\n");
         await expect(screen).toContainText(/€uro.*€uro/s);
     } else {

@@ -24,7 +24,7 @@ export function createTouchbar(bar, terminal, send) {
         if (key.name) button.setAttribute("aria-label", key.name);
         if (key.ctrl) ctrlButton = button;
         // Keep the focus in the terminal, or the on-screen keyboard closes.
-        button.addEventListener("pointerdown", event => event.preventDefault());
+        button.addEventListener("mousedown", event => event.preventDefault());
         button.addEventListener("click", () => {
             if (key.ctrl) hold(!held);
             else send(key.cursor ? cursorKey(key.cursor, terminal.modes.applicationCursorKeysMode) : key.text ?? "");
