@@ -30,7 +30,8 @@ test("the developer edition has more tools @editions", async ({ page }) => {
     await terminalReady(page);
     await page.locator(".xterm-screen").click();
     await page.keyboard.type("node -p '6*7+\"n\"'; php -r 'echo 6*8, \"p\\n\";'; ruby -e 'puts \"#{6*9}r\"'\n");
-    for (const result of ["42n", "48p", "54r"]) await expect(screen).toContainText(result);
+    // Each language is downloaded on its first use, which takes most of a minute on an idle machine.
+    for (const result of ["42n", "48p", "54r"]) await expect(screen).toContainText(result, { timeout: 180_000 });
 });
 
 test("the kids edition keeps to itself @editions", async ({ page }) => {
@@ -95,4 +96,26 @@ test("a tool with a taskbar button can be removed from the desktop @editions", a
     await expect(dialog.getByRole("checkbox", { name: "Tux Paint" })).not.toBeChecked();
     await expect(dialog.getByRole("checkbox", { name: "Chess" })).toBeChecked();
     expect(warnings).toEqual([]);
+});
+
+test("the selector in the top bar changes the edition @editions", async ({ page }) => {
+    let agree = false;
+    page.on("dialog", question => void (agree ? question.accept() : question.dismiss()));
+    await page.goto("./?edition=standard&mode=terminal");
+    await terminalReady(page);
+    const select = page.getByRole("combobox", { name: "Edition" });
+
+    await select.selectOption("dev");
+    await expect(select).toHaveValue("standard");
+
+    agree = true;
+    const loaded = page.waitForEvent("load");
+    await select.selectOption("kids");
+    await loaded;
+    await filesReady(page);
+    await expect(select).toHaveValue("kids");
+    await expect(page.locator("#desktop")).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 700 });
+    await expect(select).toBeHidden();
 });

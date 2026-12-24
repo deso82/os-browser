@@ -92,7 +92,8 @@ test("starts and runs known programs without a network", async ({ page }, { para
         await page.goto(`http://localhost:${port}/os-browser/?mode=terminal`);
         await ready(page);
         await type(page, "while pgrep -f login.-[i] >/dev/null; do sleep 1; done; dpkg --version | head -1; echo offline-$((40+2)) > note.txt\n");
-        await expect(screen).toContainText("package management program");
+        // The command waits for the page to have read the basic tools, which alone can take half a minute.
+        await expect(screen).toContainText("package management program", { timeout: 90_000 });
         await expect(page.locator("#save-state")).toContainText("Saved");
 
         const stopped = new Promise(resolve => server.once("exit", resolve));
