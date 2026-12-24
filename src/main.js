@@ -7,7 +7,7 @@ import {
     createClipboardButtons, desktopClipboard, handleDesktopKeys, handleTerminalKeys, terminalClipboard,
 } from "./ui/clipboard.js";
 import { createFiles } from "./ui/files.js";
-import { askChoice, knownChoice, rememberChoice } from "./ui/mode.js";
+import { askChoice, knownChoice, parseChoice, parseEdition, rememberChoice } from "./ui/mode.js";
 import { createScreen } from "./ui/screen.js";
 import { createTerminal } from "./ui/terminal.js";
 import { createTouchbar } from "./ui/touchbar.js";
@@ -405,6 +405,25 @@ async function main() {
         location.replace(location.pathname);
     };
     running.request("list_tools").then(tools => createTools({ edition, tools, restart })).catch(console.warn);
+
+    const select = /** @type {HTMLSelectElement} */ (element("edition-select"));
+    select.value = edition;
+    select.addEventListener("change", async () => {
+        const next = parseEdition(select.value);
+        // The focus must go back, or the keys do not reach Debian.
+        select.blur();
+        const kept = autosave ? "Your files stay with this edition." : "Nothing in this tab is saved!";
+        if (!next || !confirm(`Switching restarts Debian and closes all programs. ${kept}`)) {
+            select.value = edition;
+            focus();
+            return;
+        }
+        select.disabled = true;
+        await autosave?.save();
+        rememberChoice({ edition: next, mode: parseChoice(next, mode).mode ?? mode });
+        location.replace(location.pathname);
+    });
+    select.disabled = false;
 
     if (kids) {
         // Erasing would also delete the files of the other editions.

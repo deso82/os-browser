@@ -11,6 +11,7 @@ seconds. Add `?boot` to the address to watch a real boot instead.
     is a light IDE with a file tree, projects and Git markers; `micro` is an editor for the terminal.
   - **Kids:** Tux Paint, TuxMath, Tux Typing, chess, memory, puzzles and Python's turtle, without sound. It has its own
     home folder and no chat or network. It is not a lock: anyone can change the edition.
+- **Change edition:** with the selector in the top bar on wide screens, or with **Files → Change edition**.
 - **Choose tools:** in the Developer and Kids editions, **Files → Choose tools** removes what you do not need from the menu
   and the command line. Tick it again to get it back.
 - **Terminal or desktop:** you choose on the first visit, and the button at the top switches (this restarts the machine).

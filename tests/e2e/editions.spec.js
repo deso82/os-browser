@@ -96,3 +96,25 @@ test("a tool with a taskbar button can be removed from the desktop @editions", a
     await expect(dialog.getByRole("checkbox", { name: "Chess" })).toBeChecked();
     expect(warnings).toEqual([]);
 });
+
+test("the selector in the top bar changes the edition @editions", async ({ page }) => {
+    let agree = false;
+    page.on("dialog", question => void (agree ? question.accept() : question.dismiss()));
+    await page.goto("./?edition=standard&mode=terminal");
+    await terminalReady(page);
+    const select = page.getByRole("combobox", { name: "Edition" });
+
+    await select.selectOption("dev");
+    await expect(select).toHaveValue("standard");
+
+    agree = true;
+    const loaded = page.waitForEvent("load");
+    await select.selectOption("kids");
+    await loaded;
+    await filesReady(page);
+    await expect(select).toHaveValue("kids");
+    await expect(page.locator("#desktop")).toBeVisible();
+
+    await page.setViewportSize({ width: 390, height: 700 });
+    await expect(select).toBeHidden();
+});
