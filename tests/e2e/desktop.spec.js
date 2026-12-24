@@ -1,5 +1,5 @@
 import { expect as impatient } from "@playwright/test";
-import { test } from "./bars.js";
+import { press, test } from "./bars.js";
 
 const expect = impatient.configure({ timeout: 60_000 });
 
@@ -65,7 +65,7 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
     const type = async () => {
         // At the pace of a fast typist: the desktop drops keys that come faster.
         if (!isMobile) return page.keyboard.type(command, { delay: 30 });
-        await page.getByRole("button", { name: "Keyboard" }).click();
+        await press(page.getByRole("button", { name: "Keyboard" }), isMobile);
         // As on-screen keyboards do: text without key presses, and words that get corrected.
         await page.locator("#typing").evaluate((input, typed) => {
             const start = input.value;
@@ -74,7 +74,7 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
                 input.dispatchEvent(new InputEvent("input", { inputType: "insertText", data: text }));
             }
         }, command);
-        await page.getByRole("button", { name: "Keyboard" }).click();
+        await press(page.getByRole("button", { name: "Keyboard" }), isMobile);
     };
     // Keys pressed before the new window has the focus are lost, so try again.
     await expect(async () => {
@@ -87,7 +87,7 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
     // text takes seconds to arrive, so what follows presses Enter until the command has run.
     const paste = async text => {
         await page.evaluate(value => window.device = value, text);
-        await page.getByRole("button", { name: "Paste" }).click();
+        await press(page.getByRole("button", { name: "Paste" }), isMobile);
     };
     await paste("echo pasted-$((40+2)) \"è\" > pasted.txt");
     await expect(async () => {
@@ -111,7 +111,7 @@ test("runs a desktop with mouse or touch, keyboard and clipboard", async ({ page
     await expect(async () => {
         await page.keyboard.press("Enter");
         await page.waitForTimeout(1_000);
-        await page.getByRole("button", { name: "Copy" }).click();
+        await press(page.getByRole("button", { name: "Copy" }), isMobile);
         expect(await page.evaluate(() => window.device)).toBe("from inside");
     }).toPass();
 

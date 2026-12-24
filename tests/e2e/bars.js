@@ -20,3 +20,11 @@ export const test = base.extend({
         await use(context);
     },
 });
+
+/**
+ * Presses a button as the device does. A tap is not the same as a click: Safari drops the click
+ * of a tap if the page has cancelled the wrong event.
+ * @param {import("@playwright/test").Locator} button
+ * @param {boolean} isMobile
+ */
+export const press = (button, isMobile) => isMobile ? button.tap() : button.click();

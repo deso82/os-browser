@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { press } from "./bars.js";
 
 test("the bars are out of the way until their arrow is used", async ({ page, isMobile }) => {
     await page.goto("./?mode=terminal");
@@ -11,16 +12,17 @@ test("the bars are out of the way until their arrow is used", async ({ page, isM
     // Only touch screens have keys at the bottom.
     await expect(page.locator("#keys-handle")).toBeVisible({ visible: !!isMobile });
 
-    await show.click();
+    await press(show, isMobile);
     await expect(bar).toBeVisible();
     if (isMobile) {
-        await page.getByRole("button", { name: "Show the bottom bar" }).click();
+        await press(page.getByRole("button", { name: "Show the bottom bar" }), isMobile);
         await expect(keys).toBeVisible();
     }
     await page.reload();
     await expect(bar).toBeVisible();
-    await expect(keys).toBeVisible({ visible: !!isMobile });
+    // The keys are there once Debian runs, which takes a while on a slow machine.
+    await expect(keys).toBeVisible({ visible: !!isMobile, timeout: 60_000 });
 
-    await page.getByRole("button", { name: "Hide the top bar" }).click();
+    await press(page.getByRole("button", { name: "Hide the top bar" }), isMobile);
     await expect(bar).toBeHidden();
 });

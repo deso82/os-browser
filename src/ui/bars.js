@@ -32,7 +32,7 @@ export function createBars() {
             handle.setAttribute("aria-expanded", String(value));
         };
         // Keep the focus where it is, or the on-screen keyboard closes.
-        handle.addEventListener("pointerdown", event => event.preventDefault());
+        handle.addEventListener("mousedown", event => event.preventDefault());
         handle.addEventListener("click", () => {
             const value = element(bar).classList.contains("closed");
             show(value);
