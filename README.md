@@ -2,7 +2,7 @@
 
 A Debian system that runs entirely in a browser tab: <https://deso82.github.io/os-browser/>
 
-**Status: beta.** It becomes 1.0 once the [device checks](docs/devices.md) pass. The page restores a snapshot of a booted Debian 12 (i386, standard system), so it is ready within
+**Version 1.0.** The [device checks](docs/devices.md) on real hardware are still open. The page restores a snapshot of a booted Debian 12 (i386, standard system), so it is ready within
 seconds. Add `?boot` to the address to watch a real boot instead.
 
 - **Three editions,** chosen on the first visit; **Files → Change edition** asks again:
