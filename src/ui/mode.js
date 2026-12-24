@@ -91,10 +91,14 @@ export function askChoice(dialog, edition, manifest) {
     return new Promise(resolve => {
         // There is nothing behind the dialog to go back to.
         dialog.addEventListener("cancel", event => event.preventDefault());
+        // Chrome closes it anyway when Escape is pressed repeatedly.
+        const reopen = () => dialog.showModal();
+        dialog.addEventListener("close", reopen);
         for (const button of Array.from(dialog.querySelectorAll("button"))) {
             button.addEventListener("click", () => {
                 const mode = parseMode(button.value);
                 if (!mode) return;
+                dialog.removeEventListener("close", reopen);
                 dialog.close();
                 rememberChoice({ edition, mode });
                 resolve({ edition, mode });

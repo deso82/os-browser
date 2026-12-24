@@ -7,6 +7,7 @@ test("room codes are long, random and accepted from a link", () => {
     assert.match(code, /^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/);
     assert.notEqual(code, newRoomCode());
     assert.equal(roomFromHash(`#room=${code}`), code);
+    assert.equal(roomFromHash(`#room=${encodeURIComponent("my+café&room!")}`), "my+café&room!");
     assert.equal(normalCode(" ABCD-efgh 2345 "), "abcd-efgh2345");
     for (const hash of ["", "#room=short", "#room=<script>alert(1)</script>"]) assert.equal(roomFromHash(hash), "");
 });

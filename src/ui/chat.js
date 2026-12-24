@@ -129,7 +129,7 @@ export function createChat({ saveToDebian, onOpen, onClose }) {
     });
     element("chat-invite").addEventListener("click", async () => {
         const link = new URL(location.pathname, location.href);
-        link.hash = `room=${codeInput.value.trim()}`;
+        link.hash = `room=${encodeURIComponent(codeInput.value.trim())}`;
         try {
             await navigator.clipboard.writeText(link.href);
             addLine("", "Invite link copied.");

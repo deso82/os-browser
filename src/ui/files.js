@@ -54,6 +54,7 @@ export function createFiles({ guest, importBackup, erase, changeEdition, onClose
         dialog.querySelectorAll("button:not(#files-close)"));
     /** @type {string[]} below the home folder */
     let folder = [];
+    let running = false;
 
     /**
      * Runs one action at a time and shows how it went.
@@ -61,6 +62,8 @@ export function createFiles({ guest, importBackup, erase, changeEdition, onClose
      * @param {() => Promise<string | void>} action
      */
     async function run(busy, action) {
+        if (running) return;
+        running = true;
         message.textContent = busy;
         buttons().forEach(button => button.disabled = true);
         let result;
@@ -70,6 +73,7 @@ export function createFiles({ guest, importBackup, erase, changeEdition, onClose
             console.warn(error);
             result = `Failed: ${error instanceof Error ? error.message : error}`;
         }
+        running = false;
         message.textContent = result ?? "";
         buttons().forEach(button => button.disabled = false);
     }
@@ -151,6 +155,8 @@ export function createFiles({ guest, importBackup, erase, changeEdition, onClose
     return {
         open() {
             dialog.showModal();
+            // Closed and opened again during an action: that one goes on.
+            if (running) return;
             open(folder).then(() => {
                 // The folder may be gone.
                 if (message.textContent && folder.length) open([]);
