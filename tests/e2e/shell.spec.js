@@ -80,3 +80,40 @@ test("does not start inside a frame", async ({ page }) => {
     });
     await expect(page.frameLocator("iframe").locator("#status")).toHaveText("Open OS Browser in its own tab.");
 });
+
+test("keeps what is typed while the files are loaded", async ({ page }) => {
+    // Holds back the lock on saving, which the start waits for.
+    await page.addInitScript(() => {
+        const original = navigator.locks.request.bind(navigator.locks);
+        const held = new Promise(resolve => Object.assign(window, { release: resolve }));
+        navigator.locks.request = async (...args) => {
+            await held;
+            return original(...args);
+        };
+    });
+    await page.goto("./?mode=terminal");
+    await expect(page.locator("#status")).toHaveText("Loading your files…", { timeout: 60_000 });
+    await type(page, "echo early=$((6*7))\n");
+    await expect(page.locator("#status")).toHaveText("Loading your files…");
+    await page.evaluate("release()");
+    await expect(page.locator(".xterm-rows")).toContainText("early=42", { timeout: 60_000 });
+});
+
+test("stays above the on-screen keyboard, but does not shrink when zoomed", async ({ page }) => {
+    // As on iOS, where the page keeps its size and only this changes.
+    await page.addInitScript(() => {
+        const viewport = Object.assign(new EventTarget(), { height: 600, offsetTop: 0, scale: 1 });
+        Object.defineProperty(window, "visualViewport", { value: viewport });
+    });
+    await page.goto("./");
+    const box = (/** @type {object} */ change, /** @type {string} */ event) => page.evaluate(([values, name]) => {
+        Object.assign(window.visualViewport, values);
+        window.visualViewport.dispatchEvent(new Event(name));
+        const { top, height } = document.body.getBoundingClientRect();
+        return { top, height };
+    }, /** @type {const} */ ([change, event]));
+    expect(await box({ height: 300 }, "resize")).toEqual({ top: 0, height: 300 });
+    expect(await box({ offsetTop: 80 }, "scroll")).toEqual({ top: 80, height: 300 });
+    expect(await box({ height: 150, scale: 2 }, "resize")).toEqual({ top: 80, height: 300 });
+    expect(await box({ height: 600, offsetTop: 0, scale: 1 }, "resize")).toEqual({ top: 0, height: 600 });
+});
