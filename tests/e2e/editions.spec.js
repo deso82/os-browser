@@ -99,6 +99,10 @@ test("a tool with a taskbar button can be removed from the desktop @editions", a
 });
 
 test("the selector in the top bar changes the edition @editions", async ({ page }) => {
+    // In the log of a failed run, this says why the page fell back or gave up.
+    page.on("console", message => {
+        if (["warning", "error"].includes(message.type())) console.log(`page: ${message.text().slice(0, 300)}`);
+    });
     let agree = false;
     page.on("dialog", question => void (agree ? question.accept() : question.dismiss()));
     await page.goto("./?edition=standard&mode=terminal");
