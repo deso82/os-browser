@@ -1,4 +1,5 @@
-import { expect as impatient, test } from "@playwright/test";
+import { expect as impatient } from "@playwright/test";
+import { test } from "./bars.js";
 
 // Needs the images of all editions: "image/build.sh dev", "image/make-state.mjs dev", and the same for "kids".
 const expect = impatient.configure({ timeout: 60_000 });

@@ -2,6 +2,7 @@ import { PROMPT } from "./config.js";
 import { enableOffline } from "./offline.js";
 import { createAutosave } from "./storage/autosave.js";
 import { claimSaving, eraseHomes, loadHomes, saveHome } from "./storage/homes.js";
+import { createBars } from "./ui/bars.js";
 import { createChat } from "./ui/chat.js";
 import {
     createClipboardButtons, desktopClipboard, handleDesktopKeys, handleTerminalKeys, terminalClipboard,
@@ -20,6 +21,8 @@ import { loadManifest } from "./vm/manifest.js";
 
 /** @param {string} id */
 const element = id => /** @type {HTMLElement} */ (document.getElementById(id));
+
+const bars = createBars();
 
 const WELCOME = "Debian 12 running in your browser. Use sudo for root; no password.\r\n"
     + "Your home folder is kept in this browser. Everything else is lost on reload.\r\n";
@@ -149,6 +152,7 @@ async function connectNetwork(guest, relay) {
 function showSaveState(text, problem = false) {
     element("save-state").textContent = text;
     element("save-state").classList.toggle("problem", problem);
+    if (problem) bars.openTop();
 }
 
 /** @type {ReturnType<typeof setTimeout> | undefined} */

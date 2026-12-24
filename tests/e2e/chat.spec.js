@@ -1,5 +1,6 @@
-import { expect as impatient, test } from "@playwright/test";
+import { expect as impatient } from "@playwright/test";
 import { networkInterfaces } from "node:os";
+import { openBars, test } from "./bars.js";
 
 const expect = impatient.configure({ timeout: 60_000 });
 const PAGE = "./?mode=terminal&relay=ws://localhost:8081";
@@ -37,6 +38,7 @@ async function join(page, name) {
 test("two people with the same code exchange messages and files", async ({ browser, page }) => {
     const code = CODE();
     const context = await browser.newContext();
+    await openBars(context);
     const other = await context.newPage();
     for (const each of [page, other]) await reachable(each);
     const errors = [];

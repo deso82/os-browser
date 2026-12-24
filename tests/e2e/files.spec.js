@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { expect as impatient, test } from "@playwright/test";
+import { expect as impatient } from "@playwright/test";
+import { test } from "./bars.js";
 
 // Emulation is slow, above all in Firefox on a busy machine.
 const expect = impatient.configure({ timeout: 30_000 });
