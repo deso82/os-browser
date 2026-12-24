@@ -7,8 +7,9 @@ import { createHash } from "node:crypto";
 import { readFile, rm, stat, writeFile } from "node:fs/promises";
 import { editionFile, EDITIONS, GUEST, PROMPT } from "../src/config.js";
 import { path, startNodeGuest } from "./guest.mjs";
+import { findPreload } from "./preload.mjs";
 
-const TIMEOUT_MS = 10 * 60_000;
+const TIMEOUT_MS = 20 * 60_000;
 const start = Date.now();
 const log = text => console.log(`${Math.round((Date.now() - start) / 1000)} s: ${text}`);
 
@@ -43,6 +44,10 @@ log("desktop started");
 guest.emulator.keyboard_send_scancodes([0x2a, 0xaa]);
 await new Promise(resolve => setTimeout(resolve, 8_000));
 await save("desktop");
+await guest.emulator.run();
+const preload = await findPreload(guest, edition);
+await writeFile(path(editionFile("debian/preload.json", edition)), JSON.stringify(preload) + "\n");
+log("preload list written");
 await guest.emulator.destroy();
 
 const old = await readFile(manifestPath, "utf8").then(JSON.parse, () => ({ states: {} }));

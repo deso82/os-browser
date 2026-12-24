@@ -16,6 +16,7 @@ import { setupArgs } from "./vm/control.js";
 import { storedRelay } from "./net/relay.js";
 import { createTools, removedTools } from "./ui/tools.js";
 import { createNetwork } from "./ui/network.js";
+import { preload } from "./vm/preload.js";
 import { asset, startGuest } from "./vm/emulator.js";
 import { loadManifest } from "./vm/manifest.js";
 
@@ -408,6 +409,7 @@ async function main() {
         rememberChoice({ edition, mode });
         location.replace(location.pathname);
     };
+    preload(edition).catch(error => console.warn("Cannot fetch programs ahead.", error));
     running.request("list_tools").then(tools => createTools({ edition, tools, restart })).catch(console.warn);
 
     const select = /** @type {HTMLSelectElement} */ (element("edition-select"));
