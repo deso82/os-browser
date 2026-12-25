@@ -43,10 +43,9 @@ export function chooseFiles(multiple) {
  * @param {import("../vm/emulator.js").Guest} options.guest
  * @param {(data: Uint8Array) => Promise<void>} options.importBackup replaces the home folder
  * @param {() => Promise<void>} options.erase deletes all stored data and reloads
- * @param {() => Promise<void>} options.changeEdition asks again what to start
  * @param {() => void} options.onClose
  */
-export function createFiles({ guest, importBackup, erase, changeEdition, onClose }) {
+export function createFiles({ guest, importBackup, erase, onClose }) {
     const dialog = /** @type {HTMLDialogElement} */ (element("files"));
     const list = element("files-list");
     const message = element("files-message");
@@ -147,9 +146,6 @@ export function createFiles({ guest, importBackup, erase, changeEdition, onClose
     element("erase").addEventListener("click", () => {
         if (!confirm("Delete your home folder and all downloaded data from this browser?")) return;
         run("Erasing…", erase);
-    });
-    element("edition").addEventListener("click", () => {
-        if (confirm("This restarts Debian and closes all programs. Continue?")) run("Saving…", changeEdition);
     });
 
     return {

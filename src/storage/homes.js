@@ -6,7 +6,6 @@ const NAME = "os-browser";
 const STORE = "homes";
 
 /** @typedef {{data: ArrayBuffer, savedAt: number}} Home */
-/** @typedef {import("../config.js").Edition} Edition */
 
 /** @returns {Promise<IDBDatabase>} */
 function open() {
@@ -39,33 +38,27 @@ async function transact(mode, action) {
     }
 }
 
-/**
- * Children have a home folder of their own; the other editions share one.
- * @param {string} name @param {Edition} edition
- */
-const key = (name, edition) => edition === "kids" ? `kids-${name}` : name;
-
-/** @param {Edition} edition @returns {Promise<Home[]>} the newest archive and the one before it, as far as they exist */
-export async function loadHomes(edition) {
+/** @returns {Promise<Home[]>} the newest archive and the one before it, as far as they exist */
+export async function loadHomes() {
     const homes = [
-        await transact("readonly", store => store.get(key("current", edition))),
-        await transact("readonly", store => store.get(key("previous", edition))),
+        await transact("readonly", store => store.get("current")),
+        await transact("readonly", store => store.get("previous")),
     ];
     return homes.filter(home => home);
 }
 
-/** @param {Uint8Array} data @param {Edition} edition */
-export async function saveHome(data, edition) {
+/** @param {Uint8Array} data */
+export async function saveHome(data) {
     await transact("readwrite", store => {
-        const current = store.get(key("current", edition));
+        const current = store.get("current");
         current.onsuccess = () => {
-            if (current.result) store.put(current.result, key("previous", edition));
-            store.put({ data: data.slice().buffer, savedAt: Date.now() }, key("current", edition));
+            if (current.result) store.put(current.result, "previous");
+            store.put({ data: data.slice().buffer, savedAt: Date.now() }, "current");
         };
     });
 }
 
-/** Of all editions. */
+/** Everything, also the home folder that the former edition for children had ("kids-current"). */
 export async function eraseHomes() {
     await transact("readwrite", store => store.clear());
 }

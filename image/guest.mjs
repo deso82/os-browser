@@ -1,17 +1,14 @@
 // Runs the built image in Node, for make-state.mjs and the image tests.
 import { fileURLToPath } from "node:url";
-import { editionFile, GUEST } from "../src/config.js";
+import { GUEST } from "../src/config.js";
 import { createControl } from "../src/vm/control.js";
 import { V86 } from "../vendor/v86/libv86.mjs";
 
 /** @param {string} name */
 export const path = name => fileURLToPath(new URL(`../${name}`, import.meta.url));
 
-/**
- * @param {string} [state] path of a snapshot; without one, Debian is booted
- * @param {import("../src/config.js").Edition} [edition]
- */
-export function startNodeGuest(state, edition = "standard") {
+/** @param {string} [state] path of a snapshot; without one, Debian is booted */
+export function startNodeGuest(state) {
     const files = { baseurl: path(GUEST.fsFiles) };
     const emulator = new V86({
         wasm_path: path(GUEST.wasm),
@@ -26,7 +23,7 @@ export function startNodeGuest(state, edition = "standard") {
             filesystem: files,
         } : {
             cmdline: GUEST.cmdline,
-            filesystem: { ...files, basefs: path(editionFile(GUEST.fsIndex, edition)) },
+            filesystem: { ...files, basefs: path(GUEST.fsIndex) },
             bzimage_initrd_from_filesystem: true,
         },
     });

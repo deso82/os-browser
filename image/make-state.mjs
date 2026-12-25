@@ -1,11 +1,10 @@
-// Usage: make-state.mjs [standard|dev|kids]
 // Boots the image once and saves the running machine twice: with the terminal, and
 // with the desktop started. Writes debian/state-<build>-<mode>.bin.zst and
-// debian/manifest.json, or manifest-dev.json and so on. Run after build.sh. Needs: zstd
+// debian/manifest.json. Run after build.sh. Needs: zstd
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile, rm, stat, writeFile } from "node:fs/promises";
-import { editionFile, EDITIONS, GUEST, PROMPT } from "../src/config.js";
+import { GUEST, PROMPT } from "../src/config.js";
 import { path, startNodeGuest } from "./guest.mjs";
 import { findPreload } from "./preload.mjs";
 
@@ -13,12 +12,8 @@ const TIMEOUT_MS = 20 * 60_000;
 const start = Date.now();
 const log = text => console.log(`${Math.round((Date.now() - start) / 1000)} s: ${text}`);
 
-const edition = /** @type {import("../src/config.js").Edition} */ (process.argv[2] ?? "standard");
-const modes = EDITIONS[edition];
-if (!modes) throw new Error(`Unknown edition: ${edition}`);
-const manifestPath = path(editionFile(GUEST.manifest, edition));
-
-const guest = startNodeGuest(undefined, edition);
+const manifestPath = path(GUEST.manifest);
+const guest = startNodeGuest();
 setTimeout(() => {
     console.error(`No snapshot after ${TIMEOUT_MS / 60_000} minutes. Console:\n${guest.output()}`);
     process.exit(1);
@@ -33,10 +28,8 @@ async function save(mode) {
     states[mode] = new Uint8Array(await guest.emulator.save_state());
     log(`${mode} saved`);
 }
-if (modes.includes("terminal")) {
-    await save("terminal");
-    await guest.emulator.run();
-}
+await save("terminal");
+await guest.emulator.run();
 await guest.request("start_desktop", {}, TIMEOUT_MS);
 log("desktop started");
 // X sets up the keyboard at the first key press, which takes seconds and loses what is
@@ -44,7 +37,7 @@ log("desktop started");
 guest.emulator.keyboard_send_scancodes([0x2a, 0xaa]);
 await new Promise(resolve => setTimeout(resolve, 8_000));
 // The programs of the taskbar, which start with osb-open there and in the menu.
-const windows = edition === "kids" ? ["tuxpaint", "pcmanfm"] : ["xterm", "pcmanfm", "mousepad", "geany"];
+const windows = ["xterm", "pcmanfm", "mousepad", "geany"];
 await guest.request("prepare_windows", { programs: windows }, TIMEOUT_MS);
 log("windows prepared");
 await save("desktop");
@@ -52,8 +45,8 @@ await guest.emulator.run();
 // Running programs read nothing, so the list would lack their files.
 await guest.run(`pkill -KILL -x "${windows.join("|")}"; sleep 2`);
 await guest.request("shrink", {}, TIMEOUT_MS);
-const preload = await findPreload(guest, edition);
-await writeFile(path(editionFile("debian/preload.json", edition)), JSON.stringify(preload) + "\n");
+const preload = await findPreload(guest);
+await writeFile(path("debian/preload.json"), JSON.stringify(preload) + "\n");
 log("preload list written");
 await guest.emulator.destroy();
 

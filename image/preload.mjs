@@ -9,31 +9,22 @@ const MAX_BYTES = 50e6;
 const SECONDS_PER_PROGRAM = 30;
 
 /** Command line tools, most used first. */
-const COMMANDS = {
-    standard: ["python3 -c 1", "nano --version", "vi --version", "apt --version", "man --version"],
-    dev: [
-        "python3 -c 1", "nano --version", "git --version", "node -p 1", "npm --version", "php -r 1", "ruby -e 1",
-        "echo 'int main(){}' | gcc -xc - -o /tmp/a", "cd /tmp && echo 'fn main(){}' > a.rs && rustc a.rs; cd",
-    ],
-    kids: [],
-};
+const COMMANDS = ["python3 -c 1", "nano --version", "vi --version", "apt --version", "man --version"];
 
-/** The programs in the desktop menu. @param {string} edition */
-async function menuPrograms(edition) {
-    const menu = await readFile(path(`image/editions/${edition}/etc/X11/icewm/menu`), "utf8")
-        .catch(() => readFile(path("image/overlay/etc/X11/icewm/menu"), "utf8"));
+/** The programs in the desktop menu. */
+async function menuPrograms() {
+    const menu = await readFile(path("image/overlay/etc/X11/icewm/menu"), "utf8");
     // prog "Name" icon command arguments
-    // Games may answer the first signal with "Do you want to quit?", hence "-k".
+    // A program may answer the first signal with a question, hence "-k".
     return [...menu.matchAll(/^prog "[^"]*" \S+ (.+)$/gm)].map(match => match[1].replace(/^osb-open /, ""))
         .map(command => `DISPLAY=:0 timeout -k 3 ${SECONDS_PER_PROGRAM} ${command}`);
 }
 
 /**
  * @param {ReturnType<typeof import("./guest.mjs").startNodeGuest>} guest running, with the desktop started
- * @param {"standard" | "dev" | "kids"} edition
  * @returns {Promise<string[]>} names in GUEST.fsFiles, in the order they are needed
  */
-export async function findPreload(guest, edition) {
+export async function findPreload(guest) {
     /** @type {Set<string>} */
     const read = new Set();
     // Not part of v86's public API; if it changes, this fails below.
@@ -43,7 +34,7 @@ export async function findPreload(guest, edition) {
         read.add(name);
         return original(name, ...rest);
     };
-    for (const command of [...COMMANDS[edition], ...await menuPrograms(edition)]) {
+    for (const command of [...COMMANDS, ...await menuPrograms()]) {
         await guest.run(`{ ${command}; } >/dev/null 2>&1`);
     }
     storage.read = original;
