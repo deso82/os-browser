@@ -9,6 +9,6 @@
   {"id": "debug", "name": "Debuggers (gdb, strace, ltrace)", "packages": ["gdb", "strace", "ltrace"]},
   {"id": "build", "name": "Build tools (CMake, Meson, Autotools, NASM)", "packages": ["cmake", "ninja-build", "meson", "autoconf", "automake", "nasm"]},
   {"id": "git", "name": "Git viewers (tig, gitk)", "packages": ["tig", "gitk"]},
-  {"id": "geany", "name": "Geany", "packages": ["geany"]},
+  {"id": "geany", "name": "Geany", "packages": ["geany"], "files": ["/usr/local/bin/geany"]},
   {"id": "micro", "name": "micro", "packages": ["micro"]}
 ]

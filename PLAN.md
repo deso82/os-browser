@@ -362,9 +362,11 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - Linux drops keystrokes that arrive in bursts, so text from on-screen keyboards is sent one key at a time. The first
   key press sets up X's keyboard and takes seconds, so the snapshot already includes one.
 - A first program start takes 15 to 40 s, nearly all of it for code that v86 has not compiled yet; reading files matters little.
-  So the desktop snapshot of the standard edition holds one hidden window of each taskbar program (`osb-prepare`), which
+  So the desktop snapshot of each edition holds one hidden window of each taskbar program (`osb-prepare`), which
   `osb-open` shows at the first click: 3 to 7 s until it can be used. A second window starts the program as usual.
-  This makes the snapshot about 15 MB larger. Not done for the other editions yet.
+  This makes the snapshot about 15 MB larger.
+- Tux Paint's hidden window is loaded completely and then stopped, as it uses the processor even when idle. It opens with
+  a blank page, not the last drawing; the user's drawings are under "Open".
 - Geany reads its settings only at the start and saves all of them when it closes. If the home folder has settings, osb-agent
   therefore replaces the hidden window in the background, unseen, once the home folder is loaded.
 - CodeLite was tried and left out: it starts in about 110 s, uses 98 MB of memory and opens a setup wizard first.
