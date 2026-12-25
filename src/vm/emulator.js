@@ -3,6 +3,7 @@ import { V86 } from "../../vendor/v86/libv86.mjs";
 import { GUEST } from "../config.js";
 import { released } from "../ui/typing.js";
 import { createControl } from "./control.js";
+import { keepRelay } from "./relay.js";
 
 /** @typedef {ReturnType<typeof startGuest>} Guest */
 
@@ -48,6 +49,15 @@ export function startGuest({ state, relay, screen, onOutput, onProgress, onError
     emulator.add_listener("download-error", (/** @type {{file_name: string}} */ e) => {
         onError(`Could not download ${e.file_name}.`);
     });
+    /** @type {ReturnType<typeof keepRelay> | undefined} */
+    let connection;
+    const onVisible = () => document.visibilityState === "visible" && connection?.resume();
+    if (relay) {
+        emulator.add_listener("emulator-ready", () => {
+            connection = keepRelay(/** @type {any} */ (emulator).network_adapter, relay);
+        });
+        document.addEventListener("visibilitychange", onVisible);
+    }
     /** @type {[number, number] | undefined} */
     let screenSize;
     /** @type {(width: number, height: number) => void} */
@@ -95,6 +105,9 @@ export function startGuest({ state, relay, screen, onOutput, onProgress, onError
         typeText: text => void emulator.keyboard_send_text(text),
         /** @param {boolean} enabled whether the desktop gets all key presses on the page */
         setKeyboard: enabled => screen && emulator.keyboard_set_enabled(enabled),
-        destroy: () => emulator.destroy(),
+        destroy() {
+            document.removeEventListener("visibilitychange", onVisible);
+            return emulator.destroy();
+        },
     };
 }
