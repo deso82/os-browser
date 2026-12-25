@@ -54,6 +54,10 @@ chroot "$root" dpkg-query -W -f '${source:Package} ${source:Version}\n' | sort -
 find "$root/usr/share/fonts" "$root/usr/local/share/fonts" -type d -exec touch -d "@$SOURCE_DATE_EPOCH" {} + 2>/dev/null || true
 chroot "$root" fc-cache --system-only --force
 
+# GitHub Pages limits the size of the site. The system is in English, so the translations are never read,
+# and lto-dump only helps to debug the compiler.
+find "$root/usr/share/locale" -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+rm -f "$root"/usr/bin/*-lto-dump-*
 chroot "$root" apt-get clean
 rm -rf "$root"/var/lib/apt/lists/* "$root"/var/cache/debconf/*-old "$root"/var/log/*.log
 : >"$root/etc/machine-id"
