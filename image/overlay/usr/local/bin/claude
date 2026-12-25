@@ -1,0 +1,69 @@
+#!/usr/bin/python3
+"""Asks Claude one question, with Anthropic's command-line tool "ant". This is not Claude Code: it cannot read or
+change files by itself."""
+import json
+import os
+import subprocess
+import sys
+
+USAGE = """Usage: claude QUESTION
+       COMMAND | claude QUESTION
+
+First connect a network under "Net", then sign in once:  ant auth login --no-browser
+Each question is billed to your Claude Console account. CLAUDE_MODEL chooses another model."""
+
+
+def printable(text):
+    """Without control characters, which could change the terminal."""
+    return "".join(c for c in text if c in "\n\t" or c.isprintable())
+
+
+def main():
+    question = " ".join(sys.argv[1:])
+    piped = "" if sys.stdin.isatty() else sys.stdin.read()
+    if question in ("-h", "--help") or not (question or piped.strip()):
+        print(USAGE)
+        return 0 if question else 2
+    request = {
+        "model": os.environ.get("CLAUDE_MODEL", "claude-opus-5-6"),
+        "max_tokens": 16000,
+        # Another model answers if this one declines.
+        "fallbacks": "default",
+        "messages": [{"role": "user", "content": "\n\n".join(part for part in (question, piped) if part)}],
+    }
+    ant = subprocess.Popen(
+        ["ant", "--format", "jsonl", "beta:messages", "create", "--stream", "--beta", "server-side-fallback-2026-07-01"],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    try:
+        ant.stdin.write(json.dumps(request))
+        ant.stdin.close()
+    except BrokenPipeError:
+        pass  # ant says why.
+    stop, last = None, "\n"
+    for line in ant.stdout:
+        event = json.loads(line)
+        delta = event.get("delta", {})
+        if delta.get("type") == "text_delta":
+            text = printable(delta["text"])
+            print(text, end="", flush=True)
+            last = text[-1:] or last
+        stop = delta.get("stop_reason") or stop
+    if last != "\n":
+        print()
+    if ant.wait():
+        print('\nNo answer. Is a network connected under "Net", and are you signed in?  ant auth login --no-browser',
+              file=sys.stderr)
+    elif stop == "refusal":
+        print("Claude declined to answer this.", file=sys.stderr)
+    elif stop == "max_tokens":
+        print("The answer was cut off at its largest length.", file=sys.stderr)
+    elif stop is None:
+        print("The answer broke off.", file=sys.stderr)
+    return 0 if stop == "end_turn" else 1
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        sys.exit(130)

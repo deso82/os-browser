@@ -6,6 +6,13 @@ here=$(cd "$(dirname "$0")" && pwd)
 
 cp -r --no-preserve=ownership,mode "$here/overlay/." "$root/"
 [ ! -d "$here/editions/$2" ] || cp -r --no-preserve=ownership,mode "$here/editions/$2/." "$root/"
+# Claude in the terminal, not for children. build-ant.sh made "ant".
+if [ "$2" = kids ]; then
+    rm "$root/usr/local/bin/claude"
+else
+    install -m 755 "$here/../build/ant/ant" "$root/usr/local/bin/ant"
+    install -D -m 644 "$here/../build/ant/LICENSE" "$root/usr/share/doc/ant/copyright"
+fi
 # The command around Geany, in editions without it.
 [ -e "$root/usr/bin/geany" ] || rm "$root/usr/local/bin/geany"
 chmod 440 "$root/etc/sudoers.d/os-browser"
