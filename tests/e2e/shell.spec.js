@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test } from "./bars.js";
+import { press, test } from "./bars.js";
 
 const PROMPT = "user@os-browser:~$";
 
@@ -117,4 +117,92 @@ test("stays above the on-screen keyboard, but does not shrink when zoomed", asyn
     expect(await box({ offsetTop: 80 }, "scroll")).toEqual({ top: 80, height: 300 });
     expect(await box({ height: 150, scale: 2 }, "resize")).toEqual({ top: 80, height: 300 });
     expect(await box({ height: 600, offsetTop: 0, scale: 1 }, "resize")).toEqual({ top: 0, height: 600 });
+});
+
+/**
+ * One finger that goes down at the first point, waits, and moves over the others.
+ * @param {import("@playwright/test").Page} page
+ * @param {[number, number][]} path
+ */
+async function holdAndMove(page, path) {
+    const session = test.info().project.name === "android" ? await page.context().newCDPSession(page) : null;
+    const send = async (type, [x, y]) => {
+        if (session) {
+            await session.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+            return;
+        }
+        // WebKit can only be told to tap, so the page gets events of its own.
+        await page.evaluate(([name, clientX, clientY]) => {
+            const target = window.touched ??= document.elementFromPoint(clientX, clientY);
+            const touches = [{ identifier: 1, target, clientX, clientY, pageX: clientX, pageY: clientY }];
+            const event = new Event(name.toLowerCase(), { bubbles: true, cancelable: true });
+            const left = name === "touchEnd" ? [] : touches;
+            target.dispatchEvent(Object.assign(event, { touches: left, targetTouches: left, changedTouches: touches }));
+            if (name === "touchEnd") delete window.touched;
+        }, /** @type {const} */ ([type, x, y]));
+    };
+    await send("touchStart", path[0]);
+    await page.waitForTimeout(700);
+    for (const point of path.slice(1)) await send("touchMove", point);
+    await send("touchEnd", path.at(-1));
+}
+
+test("text of the terminal can be selected and copied", async ({ page, isMobile }) => {
+    // Browsers differ in what automation may do with the real clipboard.
+    await page.addInitScript(() => {
+        window.device = "";
+        window.ClipboardItem = class { constructor(items) { this.items = items; } };
+        Object.defineProperty(navigator, "clipboard", { value: {
+            write: async ([item]) => { window.device = await (await item.items["text/plain"]).text(); },
+        } });
+    });
+    await page.goto("./?mode=terminal");
+    await expect(page.locator("#files-button")).toBeEnabled({ timeout: 60_000 });
+    // Too long for one line of a phone.
+    await type(page, "clear; echo \"first https://example.com/$(seq -s- 30)?end last\"\n");
+    await expect(page.locator(".xterm-rows")).toHaveText(/^\s*first.*30\?end last/);
+    const address = `https://example.com/${Array.from({ length: 30 }, (_, i) => i + 1).join("-")}?end`;
+    const button = page.locator("#copy-selection");
+    await expect(button).toBeHidden();
+
+    const row = page.locator(".xterm-rows > div").filter({ hasText: "first https" }).last();
+    const box = await row.boundingBox();
+    const width = await page.evaluate(() => {
+        const range = document.createRange();
+        const row = [...document.querySelectorAll(".xterm-rows > div")].findLast(each => each.textContent.includes("first https"));
+        range.selectNodeContents(row.firstChild);
+        return range.getBoundingClientRect().width / row.firstChild.textContent.length;
+    });
+    /** @param {number} column @returns {[number, number]} */
+    const cell = column => [box.x + (column + 0.5) * width, box.y + box.height / 2];
+    const expectCopy = async text => {
+        await press(button, isMobile);
+        await expect(button).toBeHidden();
+        await expect.poll(() => page.evaluate(() => window.device)).toBe(text);
+    };
+
+    if (isMobile) {
+        // A word, here over several lines.
+        await holdAndMove(page, [cell(10)]);
+        await expect(button).toBeVisible();
+        await page.screenshot({ path: test.info().outputPath("selection.png") });
+        await expectCopy(address);
+        // More than one word.
+        await holdAndMove(page, [cell(2), cell(6), cell(10)]);
+        await expectCopy("first https");
+        // A tap removes the selection.
+        await holdAndMove(page, [cell(2)]);
+        await expect(button).toBeVisible();
+        await page.touchscreen.tap(...cell(20));
+        await expect(button).toBeHidden();
+    } else {
+        await page.mouse.move(box.x + 1, cell(0)[1]);
+        await page.mouse.down();
+        await page.mouse.move(...cell(3));
+        await page.mouse.move(box.x + 5 * width, cell(0)[1]);
+        await page.mouse.up();
+        await expectCopy("first");
+    }
+    await type(page, "echo still=$((6*7))\n");
+    await expect(page.locator(".xterm-rows")).toContainText("still=42");
 });
