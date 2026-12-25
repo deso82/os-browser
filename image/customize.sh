@@ -57,7 +57,7 @@ chroot "$root" fc-cache --system-only --force
 # GitHub Pages limits the size of the site. The system is in English, so the translations are never read,
 # and lto-dump only helps to debug the compiler.
 find "$root/usr/share/locale" -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
-rm -f "$root"/usr/bin/*-lto-dump-*
+rm -f "$root"/usr/bin/*lto-dump*
 chroot "$root" apt-get clean
 rm -rf "$root"/var/lib/apt/lists/* "$root"/var/cache/debconf/*-old "$root"/var/log/*.log
 : >"$root/etc/machine-id"
