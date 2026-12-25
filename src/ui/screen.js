@@ -76,37 +76,34 @@ export function createScreen({ guest, screen, area, bar }) {
         if (document.activeElement !== typing.input) timer = setTimeout(resizeGuest, RESIZE_DELAY_MS);
     }).observe(area);
 
-    const option = /** @type {HTMLInputElement} */ (document.getElementById("trackpad"));
+    let trackpad = false;
     try {
-        option.checked = localStorage.getItem(TRACKPAD_KEY) === "on";
+        trackpad = localStorage.getItem(TRACKPAD_KEY) === "on";
     } catch {
         // No storage allowed.
     }
-    // The same choice, always in sight.
     const button = /** @type {HTMLElement} */ (document.getElementById("trackpad-button"));
     const pointer = /** @type {HTMLElement} */ (document.getElementById("pointer"));
     const showTrackpad = () => {
-        button.setAttribute("aria-pressed", String(option.checked));
-        pointer.hidden = !option.checked;
+        button.setAttribute("aria-pressed", String(trackpad));
+        pointer.hidden = !trackpad;
     };
     button.addEventListener("mousedown", event => event.preventDefault());
     button.addEventListener("click", () => {
-        option.click();
-        button.blur(); // Or the keys do not reach Debian.
-    });
-    option.addEventListener("change", () => {
+        trackpad = !trackpad;
         showTrackpad();
+        button.blur(); // Or the keys do not reach Debian.
         try {
-            localStorage.setItem(TRACKPAD_KEY, option.checked ? "on" : "off");
+            localStorage.setItem(TRACKPAD_KEY, trackpad ? "on" : "off");
         } catch {
             // Off again next time.
         }
     });
     // Only touch screens need it, also those of devices with a mouse.
     const touch = matchMedia("(any-pointer: coarse)").matches;
-    /** @type {HTMLElement} */ (option.parentElement).hidden = button.hidden = !touch;
+    button.hidden = !touch;
     if (touch) showTrackpad();
-    enableTouch(screen, () => option.checked && touch, pointer);
+    enableTouch(screen, () => trackpad && touch, pointer);
     const typing = createTyping(guest);
     area.append(typing.input);
 
