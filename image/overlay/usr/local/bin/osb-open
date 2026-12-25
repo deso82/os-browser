@@ -9,9 +9,10 @@ if [ -e "$ready" ]; then
     read -r window <"$ready"
     rm "$ready"
     [ "$1" != xterm ] || echo >/tmp/osb-ready/shell &
+    [ "$1" != tuxpaint ] || pkill -CONT -x tuxpaint
     # The window has the size for a big screen. osb-agent says when the screen is small.
     fit=
-    [ ! -e /tmp/osb-small ] || fit=maximize
+    [ ! -e /tmp/osb-small ] || fit="move 0 0 maximize"
     icesh -w "$window" unskip unhide restore $fit raise activate && [ $# = 1 ] && exit
 fi
 exec "$@"

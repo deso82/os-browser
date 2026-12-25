@@ -6,6 +6,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 
 cp -r --no-preserve=ownership,mode "$here/overlay/." "$root/"
 [ ! -d "$here/editions/$2" ] || cp -r --no-preserve=ownership,mode "$here/editions/$2/." "$root/"
+# The command around Geany, in editions without it.
+[ -e "$root/usr/bin/geany" ] || rm "$root/usr/local/bin/geany"
 chmod 440 "$root/etc/sudoers.d/os-browser"
 chmod 755 "$root/usr/local/sbin/osb-agent" "$root/usr/local/bin/"* "$root/etc/X11/icewm/startup"
 chroot "$root" systemctl enable osb-agent.service >/dev/null 2>&1
@@ -41,11 +43,9 @@ chroot "$root" dpkg-query -W -f '${source:Package} ${source:Version}\n' | sort -
 [ ! -e "$root/usr/share/os-browser/tools.json" ] || python3 "$here/tools.py" "$root"
 
 # Without this, every program looks through all fonts at its first start. The cache is only valid for
-# the times of the folders, which the image sets to SOURCE_DATE_EPOCH. Only the standard edition for now.
-if [ "$2" = standard ]; then
-    find "$root/usr/share/fonts" "$root/usr/local/share/fonts" -type d -exec touch -d "@$SOURCE_DATE_EPOCH" {} + 2>/dev/null || true
-    chroot "$root" fc-cache --system-only --force
-fi
+# the times of the folders, which the image sets to SOURCE_DATE_EPOCH.
+find "$root/usr/share/fonts" "$root/usr/local/share/fonts" -type d -exec touch -d "@$SOURCE_DATE_EPOCH" {} + 2>/dev/null || true
+chroot "$root" fc-cache --system-only --force
 
 chroot "$root" apt-get clean
 rm -rf "$root"/var/lib/apt/lists/* "$root"/var/cache/debconf/*-old "$root"/var/log/*.log
