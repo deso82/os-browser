@@ -9,6 +9,8 @@ export const GUEST = {
         "8250.nr_uarts=2 systemd.status_unit_format=description",
         // The browser sandbox is the security boundary; these only cost time here.
         "mitigations=off",
+        // Browsers pause a page in the background, which the kernel would report as a stuck processor.
+        "nosoftlockup",
     ].join(" "),
     wasm: "vendor/v86/v86.wasm",
     wasmFallback: "vendor/v86/v86-fallback.wasm",
