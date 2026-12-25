@@ -21,7 +21,7 @@ mkdir -p "$WORK"
 WORK=$(cd "$WORK" && pwd)
 
 fetch_tool() { # file sha256
-    curl -fsSL -o "$WORK/$1" "https://raw.githubusercontent.com/copy/v86/$V86_TOOLS_REF/tools/$1"
+    curl -fsSL --retry 5 -o "$WORK/$1" "https://raw.githubusercontent.com/copy/v86/$V86_TOOLS_REF/tools/$1"
     echo "$2  $WORK/$1" | sha256sum -c - >/dev/null
 }
 fetch_tool fs2json.py "$FS2JSON_SHA256"
