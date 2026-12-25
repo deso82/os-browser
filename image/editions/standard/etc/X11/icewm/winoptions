@@ -1,0 +1,4 @@
+# The window that "osb-prepare --unseen" opens must not appear before the user asks for it.
+geany.osb-ready.startMinimized: 1
+geany.osb-ready.ignoreTaskBar: 1
+geany.osb-ready.ignoreWinList: 1
