@@ -369,6 +369,8 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
   a blank page, not the last drawing; the user's drawings are under "Open".
 - Geany reads its settings only at the start and saves all of them when it closes. If the home folder has settings, osb-agent
   therefore replaces the hidden window in the background, unseen, once the home folder is loaded.
+- Claude: Claude Code needs a 64-bit processor, and Anthropic does not let third-party apps offer the claude.ai sign-in.
+  So the image holds `ant`, built from source for i386 (`image/build-ant.sh`), and `claude` to ask it one question.
 - CodeLite was tried and left out: it starts in about 110 s, uses 98 MB of memory and opens a setup wizard first.
 
 **M7 as built** (before M5 and M6)

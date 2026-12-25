@@ -12,6 +12,10 @@ seconds. Add `?boot` to the address to watch a real boot instead.
   - **Kids:** Tux Paint, TuxMath, Tux Typing, chess, memory, puzzles and Python's turtle, without sound. It has its own
     home folder and no chat or network. It is not a lock: anyone can change the edition.
 - **Change edition:** with the selector in the top bar on wide screens, or with **Files → Change edition**.
+- **Claude:** the Standard and Developer editions have Anthropic's `ant` tool and a small `claude` command. Connect a
+  network under **Net**, sign in once with `ant auth login --no-browser` (a Claude Console account, not claude.ai), then
+  `claude "question"` or `dmesg | claude what is wrong`. Questions are billed to that account, so set a spending limit.
+  The sign-in is kept in your home folder, **also in exported backups**; `ant auth logout` removes it.
 - **Trackpad:** on a touch screen, press **Trackpad** at the bottom of the desktop. A finger then moves the large white pointer;
   tap to click, hold for a right click, tap and then tap-and-move to drag.
 - **More room:** the top and bottom bars are hidden; the small arrow at each edge shows and hides them.

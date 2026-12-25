@@ -36,6 +36,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y mmdebstrap debian-archive-keyring zstd
+          [ "${{ matrix.edition }}" = kids ] || image/build-ant.sh
           sudo image/build.sh ${{ matrix.edition }}
           sudo chown -R "$USER" debian
           node image/make-state.mjs ${{ matrix.edition }}

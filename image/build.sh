@@ -4,6 +4,7 @@
 # fs-dev.json and so on. The editions share files/, so what they have in common is stored once.
 # "standard" empties debian/ first; build the others after it.
 # Run as root on Linux x86-64. Needs: mmdebstrap debian-archive-keyring zstd python3 curl
+# and, except for kids, build-ant.sh run before (or Go).
 set -euo pipefail
 
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -33,6 +34,8 @@ options=()
 [ "$EDITION" != kids ] || options+=(--dpkgopt='path-exclude=/usr/share/tuxpaint/stamps/*')
 SOURCE_DATE_EPOCH=$(date -ud "${DEBIAN_SNAPSHOT:0:8}" +%s)
 export SOURCE_DATE_EPOCH
+
+[ "$EDITION" = kids ] || [ -x "$HERE/../build/ant/ant" ] || "$HERE/build-ant.sh"
 
 mmdebstrap --mode=root --architectures=i386 --variant=standard \
     --keyring=/usr/share/keyrings/debian-archive-keyring.gpg \
