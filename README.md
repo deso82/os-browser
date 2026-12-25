@@ -6,7 +6,7 @@ A Debian system that runs entirely in a browser tab: <https://deso82.github.io/o
 seconds. Add `?boot` to the address to watch a real boot instead.
 
 - **Three editions,** chosen on the first visit; **Files → Change edition** asks again:
-  - **Standard:** Debian with basic tools.
+  - **Standard:** Debian with basic tools, and Geany as a light IDE.
   - **Developer:** adds Rust, Node.js, npm, PHP, Ruby, Lua, SQLite, pip, debuggers, build tools and Git tools. Geany
     is a light IDE with a file tree, projects and Git markers; `micro` is an editor for the terminal.
   - **Kids:** Tux Paint, TuxMath, Tux Typing, chess, memory, puzzles and Python's turtle, without sound. It has its own

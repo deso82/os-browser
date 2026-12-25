@@ -2,6 +2,9 @@
 # Usage: osb-open PROGRAM [ARGUMENTS...]
 # Shows the window of PROGRAM that the snapshot has ready (osb-prepare), once. Otherwise starts PROGRAM.
 ready=/tmp/osb-ready/${1##*/}
+# The window is on its way: a second start would take longer.
+tries=0
+while [ -e "$ready.starting" ] && [ $((tries += 1)) -lt 240 ]; do sleep 0.5; done
 if [ -e "$ready" ]; then
     read -r window <"$ready"
     rm "$ready"
@@ -9,6 +12,6 @@ if [ -e "$ready" ]; then
     # The window has the size for a big screen. osb-agent says when the screen is small.
     fit=
     [ ! -e /tmp/osb-small ] || fit=maximize
-    icesh -w "$window" unskip $fit unhide raise activate && [ $# = 1 ] && exit
+    icesh -w "$window" unskip unhide restore $fit raise activate && [ $# = 1 ] && exit
 fi
 exec "$@"

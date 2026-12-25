@@ -1,0 +1,3 @@
+#!/bin/sh
+# Geany opens files in the window it already has, which may be the hidden one of the snapshot.
+exec osb-open /usr/bin/geany "$@"

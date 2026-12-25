@@ -365,6 +365,9 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
   So the desktop snapshot of the standard edition holds one hidden window of each taskbar program (`osb-prepare`), which
   `osb-open` shows at the first click: 3 to 7 s until it can be used. A second window starts the program as usual.
   This makes the snapshot about 15 MB larger. Not done for the other editions yet.
+- Geany reads its settings only at the start and saves all of them when it closes. If the home folder has settings, osb-agent
+  therefore replaces the hidden window in the background, unseen, once the home folder is loaded.
+- CodeLite was tried and left out: it starts in about 110 s, uses 98 MB of memory and opens a setup wizard first.
 
 **M7 as built** (before M5 and M6)
 

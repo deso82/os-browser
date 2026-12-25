@@ -153,6 +153,7 @@ def import_home(path):
     # Tells the shell to start again; see /etc/profile.d/os-browser.sh.
     with open("/run/os-browser-home", "w") as file:
         file.write(uuid.uuid4().hex + "\n")
+    renew_geany()
 
 
 def sync_file(path):
@@ -239,14 +240,37 @@ def start_desktop():
         time.sleep(0.5)
 
 
+def desktop_env():
+    """The environment of programs started from the taskbar, which are on the same session bus."""
+    icewm = subprocess.run(["pgrep", "-x", "icewm"], capture_output=True, text=True, check=True).stdout.split()[0]
+    with open(f"/proc/{icewm}/environ") as file:
+        return dict(entry.split("=", 1) for entry in file.read().split("\0") if entry)
+
+
 def prepare_windows(programs):
     """Opens a hidden window of each program for the snapshot; see osb-prepare."""
-    icewm = subprocess.run(["pgrep", "-x", "icewm"], capture_output=True, text=True, check=True).stdout.split()[0]
-    # As if started from the taskbar, on the same session bus.
-    with open(f"/proc/{icewm}/environ") as file:
-        env = dict(entry.split("=", 1) for entry in file.read().split("\0") if entry)
-    subprocess.run(["runuser", "-u", "user", "--", "osb-prepare", *programs], env=env, cwd=HOME, check=True,
+    subprocess.run(["runuser", "-u", "user", "--", "osb-prepare", *programs], env=desktop_env(), cwd=HOME, check=True,
                    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=600)
+
+
+def renew_geany():
+    """Replaces the hidden window of Geany if the home folder has settings for it.
+
+    The program has read the settings of the snapshot, and would write those over the user's.
+    """
+    ready = "/tmp/osb-ready/geany"
+    if not os.path.exists(ready) or not os.path.exists(HOME + "/.config/geany/geany.conf"):
+        return
+    with open(ready + ".starting", "w"):
+        pass
+    os.chown(ready + ".starting", USER_ID, USER_ID)
+    os.unlink(ready)
+    # Asked nicely, it would save its settings.
+    subprocess.run(["pkill", "-KILL", "-x", "geany"])
+    # Only while nothing else needs the processor.
+    subprocess.Popen(["runuser", "-u", "user", "--", "nice", "-n", "19", "osb-prepare", "--unseen", "geany"],
+                     env=desktop_env(), cwd=HOME, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
 
 
 def x(*command):

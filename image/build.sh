@@ -10,7 +10,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 source "$HERE/versions.env"
 EDITION=${1:-standard}
 case $EDITION in
-    standard) lists=(common console desktop) suffix= ;;
+    standard) lists=(common console desktop standard) suffix= ;;
     dev | kids) lists=(common console desktop "$EDITION") suffix=-$EDITION ;;
     *) echo "Unknown edition: $EDITION" >&2; exit 2 ;;
 esac
