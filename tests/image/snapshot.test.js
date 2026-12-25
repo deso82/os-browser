@@ -25,6 +25,8 @@ test("a restored snapshot is current and unique", { timeout: 300_000 }, async t 
     const skew = Number(await guest.run("date +%s")) - Date.now() / 1000;
     assert.ok(Math.abs(skew) < 5, `clock is off by ${skew} s`);
     assert.equal(await guest.run("stat -c %a /"), "755");
+    // Or "soft lockup" appears in the terminal after the browser has paused the page.
+    assert.equal(await guest.run("cat /proc/sys/kernel/soft_watchdog"), "0");
     assert.equal(await guest.run("systemctl --failed --no-pager --no-legend --plain"), "");
 
     await guest.request("resize", { cols: 71, rows: 22 });

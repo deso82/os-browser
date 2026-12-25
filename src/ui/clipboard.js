@@ -76,7 +76,7 @@ export function createClipboardButtons({ copyButton, pasteButton, clipboard, not
  */
 export function terminalClipboard(terminal) {
     return {
-        // Touch screens cannot select text in the terminal, so without a selection the visible screen is copied.
+        // Without a selection, the visible screen is copied.
         copy: async () => terminal.getSelection() || visibleText(terminal),
         paste: text => terminal.paste(text),
     };

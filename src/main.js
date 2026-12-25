@@ -10,6 +10,7 @@ import {
 import { createFiles } from "./ui/files.js";
 import { askMode, knownMode, rememberMode } from "./ui/mode.js";
 import { createScreen } from "./ui/screen.js";
+import { enableSelection } from "./ui/selection.js";
 import { createTerminal } from "./ui/terminal.js";
 import { createTouchbar } from "./ui/touchbar.js";
 import { setupArgs } from "./vm/control.js";
@@ -375,7 +376,10 @@ async function main() {
         copyButton, pasteButton, notify, clipboard: desktop ?? terminalClipboard(terminal),
     });
     if (desktop) handleDesktopKeys(running, desktop, copy);
-    else handleTerminalKeys(terminal, copy);
+    else {
+        handleTerminalKeys(terminal, copy);
+        enableSelection({ terminal, element: element("terminal"), button: element("copy-selection"), copy });
+    }
     copyButton.disabled = pasteButton.disabled = false;
 
     const filesButton = /** @type {HTMLButtonElement} */ (element("files-button"));
