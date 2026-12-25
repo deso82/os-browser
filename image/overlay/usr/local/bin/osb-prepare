@@ -14,9 +14,6 @@ mkdir -p /tmp/osb-ready
 for program; do
     if [ "$program" = xterm ]; then
         xterm -e sh -c 'read -r _ </tmp/osb-ready/shell; exec bash' &
-    elif [ "$program" = tuxpaint ]; then
-        # Its lock file forbids a second start within 30 seconds.
-        /usr/bin/tuxpaint --nolockfile &
     else
         # Not the command in /usr/local/bin, which would wait for this script.
         "/usr/bin/$program" $class &
@@ -24,18 +21,7 @@ for program; do
     until window=$(icesh clients | grep -i "($program\.") && [ -n "$window" ]; do sleep 1; done
     sleep 5 # Until all of it is drawn.
     window=${window%% *}
-    if [ "$program" = tuxpaint ]; then
-        # It loads long after its window has opened.
-        idle=0
-        while [ $idle -lt 4 ]; do
-            sleep 1
-            idle=$((idle + 1))
-            ! ps -C tuxpaint -o stat= | grep -q '^[RD]' || idle=0
-        done
-    fi
     icesh -w "$window" skip hide
-    # Idle, it would still use the processor.
-    [ "$program" != tuxpaint ] || pkill -STOP -x tuxpaint
     echo "$window" >"/tmp/osb-ready/$program"
     rm -f "/tmp/osb-ready/$program.starting"
 done

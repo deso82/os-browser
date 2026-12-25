@@ -35,9 +35,6 @@ button {
     touch-action: manipulation;
 }
 button:disabled { opacity: 0.5; }
-#edition-select { min-height: 32px; padding: 0 6px; border: 0; border-radius: 6px; background: #333; color: #eee; font: inherit; }
-/* Phones have no room for it; they use "Change edition" under Files. */
-@media (max-width: 640px) { #edition-select { display: none; } }
 #keys button { flex: 1; min-height: 40px; padding: 0; }
 #keys button[aria-pressed="true"] { background: #2a6fdb; }
 #keys-handle { display: none; }
@@ -91,8 +88,6 @@ dialog p { margin: 6px 0; overflow-wrap: anywhere; }
 dialog .actions { margin-top: 8px; }
 #files .danger { background: #7a2323; }
 #mode button { display: block; width: 100%; margin-top: 12px; padding: 12px; text-align: left; line-height: 1.4; }
-#mode fieldset { border: 1px solid #555; border-radius: 6px; }
-#tools label, #mode fieldset label { display: block; padding: 6px 0; }
 #mode button b { display: block; font-size: 16px; }
 #mode button small { display: block; color: #999; }
 #chat label, #network label { display: block; margin-bottom: 8px; }

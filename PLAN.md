@@ -362,7 +362,7 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
 - Linux drops keystrokes that arrive in bursts, so text from on-screen keyboards is sent one key at a time. The first
   key press sets up X's keyboard and takes seconds, so the snapshot already includes one.
 - A first program start takes 15 to 40 s, nearly all of it for code that v86 has not compiled yet; reading files matters little.
-  So the desktop snapshot of each edition holds one hidden window of each taskbar program (`osb-prepare`), which
+  So the desktop snapshot holds one hidden window of each taskbar program (`osb-prepare`), which
   `osb-open` shows at the first click: 3 to 7 s until it can be used. A second window starts the program as usual.
   This makes the snapshot about 15 MB larger.
 - Tux Paint's hidden window is loaded completely and then stopped, as it uses the processor even when idle. It opens with
@@ -399,15 +399,13 @@ Images are served **from Pages**, not directly from Releases: Release downloads 
   offering the terminal after running out of memory, and a monthly image rebuild (raise `DEBIAN_SNAPSHOT` by hand).
 - Still open: [device checks](docs/devices.md) on real hardware.
 
-**Editions as built** (Standard, Developer, Kids)
+**One edition**
 
-- Each is an image with its own index, snapshots and `sources` list. `files/` is named by content, so shared files are stored once.
+- Developer and Kids editions existed until December 2026 and were removed. Their data in browsers stays until
+  "Erase everything"; the home folder of Kids is stored as `kids-current` and is no longer used.
 - Pages allows 1 GB. Left out for size: Java, Go, Clang, GCompris, SuperTux and Tux Paint's stamps.
-- Removing a tool deletes its programs after each start; the choice is in `localStorage`. It is for tidiness: unused tools are
-  never downloaded anyway.
 - `make-state.mjs` runs common programs and lists the files they read in `preload.json`. The page fetches these (up to 50 MB)
-  after the start. On a slow connection this halves the first start of Node.js and Ruby; the rest is the emulated processor.
-- Switching the edition replaces the files kept for offline use.
+  after the start.
 - 64-bit is not possible: v86 has no 64-bit extensions. This also rules out VS Code and VSCodium.
 
 Order matters: M1 is the main go/no-go gate. If Debian standard is too large or slow, trim packages before building more UI.
